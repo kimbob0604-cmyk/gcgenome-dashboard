@@ -180,7 +180,7 @@ def send(test=False):
         return
     body = urllib.parse.urlencode({'chat_id': chat, 'text': ('[테스트] ' if test else '') + message(items)[:4000], 'parse_mode': 'HTML',
                                    'disable_web_page_preview': 'true'}).encode()
-    r = json.loads(get(f'https://api.telegram.org/bot{tok}/sendMessage', body))
+    r = json.loads(get(f'https://api.telegram.org/bot{tok}/sendMessage', body, tries=1))
     if not r.get('ok'):
         raise SystemExit(f'텔레그램 실패: {r}')
     ALERT.unlink()
