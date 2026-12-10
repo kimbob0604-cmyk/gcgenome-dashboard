@@ -31,23 +31,28 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 
 /* ---------- 데이터 (억원) ---------- */
 let PX=7740;                                       // 11/24 종가에서 시작, 아래 '시세 갱신'이 덮어쓴다
-const SH=2365.08, NETCASH=430;                     // 주식수(만주), 순현금(컨콜)
+const SH=2365.08, NETCASH=431;                     // 주식수(만주), 순현금(10월말, 12/1 NH 콥데이)
 let MC=PX*SH/1e4;                                  // 억원
 let asof='11/24 종가', chg=null;
-const SCN={bear:1300,base:2070,fair:2510,bull:2890}; // 시나리오 시총(억원). fair = base + 미국 지금 단계 440억
+const SCN={bear:1412,usBear:2379,base:4379,bull:7189}; // 목표 시총(억원), 내 메모(12/1 NH 콥데이)
+/* 미국 몫: 30E 지놈 귀속 이익(로열티 영업이익 + 랩텍 지분법) × 12배 ÷ 1.52(연 15%·3년) — 메모의 Bear·Base·Bull 미국 몫을 그대로 재현 */
+const USM={fx:1400,r1:25,r2:30,cut:50,rm:70,opm:45,lab:60,tax:20,st:31}, MULT=12, DISC=1.52;
+function usv(m,o){o={...USM,...(o||{})};const s=m*o.fx/100,r=(m>=o.cut?o.r2:o.r1)/100,roy=s*r,rop=roy*o.rm/100,op=s*o.opm/100,
+ eq=Math.max(op-rop,0)*o.lab/100*(1-o.tax/100)*o.st/100;return {s,r,roy,rop,op,eq,inc:rop+eq,val:(rop+eq)*MULT/DISC}}
+const DJ={bear:265,base:1232,bull:2413};             // 국내·일본 가치(억) = 목표 시총 − 미국 몫 − 순현금
 const Q=[ // 분기 실적: 삼성증권 1Q25~2Q26, 키움 3Q26
  {q:'1Q25',rev:68,op:-0.3,ni:3},{q:'2Q25',rev:78,op:2.9,ni:-1},{q:'3Q25',rev:88,op:7.7,ni:14},{q:'4Q25',rev:81,op:2.0,ni:24},
  {q:'1Q26',rev:74,op:1.4,ni:8},{q:'2Q26',rev:83,op:4.3,ni:8},{q:'3Q26',rev:89.4,op:8.5,ni:2.6}];
 const SEG={q:['1Q25','2Q25','3Q25','4Q25','1Q26','2Q26'],
  산과:[19,21,23,22,22,22],암검사:[26,30,32,29,30,30],유전희귀:[14,11,15,14,14,16],검진:[8,16,18,16,9,15]};
-const Y=[{y:'2023',rev:273,op:2},{y:'2024',rev:259,op:-12},{y:'2025',rev:315,op:12},{y:'2026E',rev:347,op:28,e:1},{y:'2027E',rev:410,op:41,e:1}];
+const Y=[{y:'2023',rev:273,op:2,ni:-6},{y:'2024',rev:259,op:-12,ni:-13},{y:'2025',rev:315,op:12,ni:40},{y:'2026E',rev:372,op:32,ni:36,e:1},{y:'2027E',rev:500,op:70,ni:75,e:1},{y:'2028E',rev:744,op:186,ni:184,e:1}]; // E는 내 추정(12/1)
 const NIPT={y:['2023','2024','2025','1H26','3Q26'],v:[14000,18000,25200,14000,11300]};
 const ICS={y:['2024','2025','1H26','3Q26'],v:[900,5100,4100,4200]};
-const JP={q:['1Q26','2Q26','3Q26','4Q26E','2027E(회사)'],v:[0,5,7,10,100]};
+const JP={q:['1Q26','2Q26','3Q26','4Q26E','2027E(회사)'],v:[0,5,7,10,100]}; // 27E는 G-NIPT 포함 회사 목표
 
 const PEERS=[{"t": "GRAL", "n": "Grail", "cur": "USD", "px": 103.55, "mc": 4655833088, "rev": 166604000, "rg": 0.037, "opm": -3.32038, "gm": 0.46679002, "ps": 27.945505, "ni": -406177984, "y52": -0.10906643, "name": "GRAIL, Inc."}, {"t": "GH", "n": "Guardant Health", "cur": "USD", "px": 154.17, "mc": 20857036800, "rev": 1278883968, "rg": 0.361, "opm": -0.39403, "gm": 0.65190005, "ps": 16.308779, "ni": -485072992, "y52": 0.31083143, "name": "Guardant Health, Inc."}, {"t": "NTRA", "n": "Natera", "cur": "USD", "px": 292.39, "mc": 42397876224, "rev": 2908875008, "rg": 0.341, "opm": -0.085360005, "gm": 0.65142995, "ps": 14.575352, "ni": -164714000, "y52": 0.14594686, "name": "Natera, Inc."}, {"t": "394800.KQ", "n": "쓰리빌리언", "cur": "KRW", "px": 6140.0, "mc": 195390472192, "rev": 9783881728, "rg": 1.025, "opm": -0.71685, "gm": 1.0, "ps": 19.97065, "ni": -5966963712, "y52": -0.45327103, "name": "3billion, Inc."}, {"t": "228760.KQ", "n": "지노믹트리", "cur": "KRW", "px": 8070.0, "mc": 198078119936, "rev": 2946381056, "rg": -0.511, "opm": -3.9839802, "gm": -0.0558, "ps": 67.2276, "ni": -9026676736, "y52": -0.6745417, "name": "Genomictree Inc."}, {"t": "461030.KQ", "n": "아이엠비디엑스", "cur": "KRW", "px": 2120.0, "mc": 30389176320, "rev": 5599463424, "rg": -0.0, "opm": -1.5375, "gm": 0.28047, "ps": 5.427159, "ni": -7588599808, "y52": -0.77558637, "name": "IMB Dx, Inc."}, {"t": "340450.KQ", "n": "지씨지놈", "cur": "KRW", "px": 7740.0, "mc": 183057137664, "rev": 32637421568, "rg": 0.062, "opm": 0.04737, "gm": 0.46627998, "ps": 5.6088114, "ni": 5415054848, "y52": 0.1942215, "name": "GC Genome Corporation"}];
 /* ---------- 탭 ---------- */
-const PAGES=[['sum','요약'],['fin','실적'],['kpi','성장 지표'],['tech','기술 이해'],['peer','글로벌 비교'],['us','미국·일본'],['reg','허가·로열티'],['dream','꿈의 지도'],['val','밸류'],['px','주가'],['pitch','5분 피칭'],['qa','예상 질의'],['src','출처']];
+const PAGES=[['sum','요약'],['fin','실적'],['kpi','성장 지표'],['tech','기술 이해'],['peer','글로벌 비교'],['us','미국·일본'],['reg','FDA·로열티'],['dream','시나리오'],['val','밸류'],['px','주가'],['pitch','5분 피칭'],['qa','예상 질의'],['src','출처']];
 let charts=[];
 function nav(){const h=(location.hash||'#sum').slice(1);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===h));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===h));window.scrollTo(0,0);draw(h)}
 function card(h,cap,body){return `<div class="card"><h2>${h}</h2>${cap?`<p class="cap">${cap}</p>`:''}${body}</div>`}
@@ -59,55 +64,60 @@ function build(){
  const ev=MC-NETCASH;
  let H='';
  /* 요약 */
- H+=`<section class="page" id="sum"><div class="page-head"><h1>지씨지놈 (340450) · 분할 매수</h1><p>흑자 본업과 순현금이 아래를 받치고, 미국 췌장암 검사가 위를 여는 종목 · <span data-live="head"></span></p></div>
+ H+=`<section class="page" id="sum"><div class="page-head"><h1>지씨지놈 (340450) · FDA 일정이 매매 기준</h1><p>12월 PancSight(췌장암 스크리닝) FDA 본신청 → 27.1H 승인 일정에 따라 주가가 휘둘릴 종목 · <span data-live="head"></span></p></div>
  <div class="note" data-live="band" hidden></div>
  <div class="kpis">
  ${kpi('시가총액',L('mc'),L('cashPct'),'val')}
- ${kpi('EV / 2026E 매출',L('evS'),`삼성 기준 글로벌 피어 20~35배`,'val')}
- ${kpi('최근 4분기 매출',nf(ttmRev)+'억',`영업이익 ${nf(ttmOp)}억 · 3Q26 OPM 9.5%`,'fin')}
- ${kpi('G-NIPT 3Q26',nf(11300)+'건','YoY +46.8% · QoQ +61.4%','kpi')}
- ${kpi('아이캔서치 3Q26',nf(4200)+'건','YoY +147% · QoQ +133%','kpi')}
- ${kpi('PancSight 1/2기 민감도','87.5%','특이도 95.4% · 가던트 쉴드 1기 58%','us')}
+ ${kpi('Base 목표 시총','4,379억',`지금 대비 ${L('pBase')} · Bull 7,189억 ${L('pBull')}`,'val')}
+ ${kpi('Bear 목표 시총','1,412억',`지금 대비 ${L('pBear')} · 미국만 Bear 2,379억 ${L('pUsBear')}`,'dream')}
+ ${kpi('2027E 매출 · 영업이익','500억 · 70억','26E 372억·32억 → 28E 744억·186억 (내 추정)','fin')}
+ ${kpi('PancSight 10월 컷오프','93.7% / 95.4%','민감도/특이도 · 1·2기 87.5% · 메디케어 기준 74%/90%','reg')}
+ ${kpi('미국 1억불일 때 지놈 몫','이익의 약 60%','매출 기준 30% · 로열티 25→30% 선수취 + 랩텍 지분 31%','reg')}
  </div>
  <div class="two">
- ${card('한 장 요약','',`<table class="vs"><tbody>
- <tr><td>의견</td><td>분할 매수: 지금 절반, 나머지는 시총 2,070억(약 8,750원) 부근이나 미국 데이터 확인 뒤 · 적정 2,510억(${L('fair')}) · Base(미국 0원) 2,070억(${L('base')}) · Bull 2,890억(${L('bull')}) · Bear 1,300억(${L('bear')}) · 미국 꿈 +2,200억~1조원대</td></tr>
- <tr><td>싼 이유</td><td>EV/매출 ${L('evS')}(2026E) vs 가던트·나테라·그레일 20~35배. 미국 매출 0원 가정에서도 국내 본업이 흑자</td></tr>
- <tr><td>본업</td><td>2025 흑자전환(매출 315억·영업이익 12억) → 2026E 347억·28억(키움), 회사는 370억·하이싱글 OPM</td></tr>
- <tr><td>현금</td><td>현금+단기금융상품 418억, 차입금 0(리스 36억), GC랩텍 CB 61억 별도 → 순현금 약 430억(컨콜)</td></tr>
- <tr><td>주주환원 재원</td><td>자본잉여금 200억을 이익잉여금으로 전입(주총, '주주가치 제고 재원') → 배당·자사주 여력</td></tr>
- <tr><td>옵션</td><td>일본: 아이캔서치 2Q 5억 → 3Q 7억 → 4Q 10억 / G-NIPT 1월 인가 신청<br>미국: PancSight BDD 1Q27 → FDA 27년 중순 → 보험 2H27 → 매출 1H28</td></tr>
- <tr><td>수급·지배구조</td><td>녹십자 외 42.6%, 보호예수 전량 해제(반기보고서 기준), 유통 57.5%</td></tr>
+ ${card('한 장 요약','내 메모(12/1 NH 콥데이). 목표 시총 대비 %는 현재가로 계산',`<table class="vs"><tbody>
+ <tr><td>결론</td><td>12월 PancSight FDA 본신청 → 27.1H 승인 일정에 따라 주가 휘둘릴 듯. 지난주 FDA 사전검토에서 "문제없음" 회신, 10월 컷오프 민감도 93.7%·특이도 95.4%·1/2기 87.5%로 메디케어 급여 기준(74%/90%)과 26.7월 승인된 프리놈(81.1%/90.4%)보다 높아 승인 자체는 회사 컨빅션 강함</td></tr>
+ <tr><td>판단</td><td><b class="down">Sell</b> FDA 승인 27.2H 이후 지연 or 가던트 본계약(27.7~8월) 로열티 25% 하회<br><b>Hold</b> 승인되지만 보험코드 등재·채택 지연으로 28년 미국 3천만불 미달, 일본 G-NIPT 인가 지연<br><b class="up">Buy</b> 승인 + 로열티 25~30% 선수취 유지 + 일본 G-NIPT 27년 100억 → Base 4,379억(${L('pBase')})~Bull 7,189억(${L('pBull')})</td></tr>
+ <tr><td>미국 쏠림</td><td>Base 가치의 62%가 미국(로열티 53% + 랩텍 지분법 9%). 미국만 Bear면 2,379억(${L('pUsBear')}), 전체 Bear 1,412억(${L('pBear')}). 아직 넣지 않은 상방은 채택률(회사 1.5% vs 가던트 쉴드 25~30%)</td></tr>
+ <tr><td>수익 배분</td><td>미국 매출의 25%(5천만불 이상 30%)를 지놈이 먼저 로열티로 가져가고, 나머지를 랩텍:가던트 6:4로 나눈 뒤 랩텍 지분 31%(CB 전환 후)만큼 지분법이익 추가. 매출 1억불이면 매출 기준 30%, 이익 기준 약 60%</td></tr>
+ <tr><td>본업</td><td>3Q 누적 매출 +5%(검진 −8%, 암 +3%)로 둔화. 26년 성장은 아이캔서치·G-NIPT 물량에 기대는 상황. 고정비 70~80%라 26년 영업이익 32억(+150% 이상), 4Q 매출 120~130억이면 분기 OPM 13%대</td></tr>
+ <tr><td>재무</td><td>순현금 431억(공모자금 미사용), 6분기 연속 흑자. 27년 배당 개시 예정이지만 배당성향 기준이라 시가배당률 0.2~0.3%</td></tr>
+ <tr><td>단기</td><td>미국 로열티 + 일본 G-NIPT(단가 한국의 3~4배, 시장 10배 이상). 27.1월 후생성 인가 신청 → 2Q부터 매출, 회사는 27년 100억·2~3년 내 800억</td></tr>
+ <tr><td>수급·지배구조</td><td>녹십자 외 42.6%, 상장 때 투자조합 물량 26.3월 청산 완료(오버행 없음), 외국인 1.7% → 3.8%</td></tr>
  <tr><td>유동성</td><td>20일 평균 거래대금 61억(11/27 급등 뒤, 중앙값 24억), 연 변동성 77%(12월 초 계산), 펌텍과 상관계수 0.27</td></tr>
  </tbody></table>`)}
- ${card('촉매 타임라인','회사 컨콜(11/6)·키움(11/20)·삼성(11/2) 기준. 회사 계획이라 지연 가능',`<div class="tl">
- <div class="st"><div class="w">4Q26</div><div class="e">재출시 지연분 10억 인식</div><div class="x">리스크스크린·지놈헬스</div></div>
- <div class="st"><div class="w">12월~1Q27</div><div class="e">FDA BDD 신청</div><div class="x">혁신의료기기, 60일 내 결정</div><span class="pill wait">대기</span></div>
- <div class="st"><div class="w">2027.1~3</div><div class="e">G-NIPT 일본 인가</div><div class="x">2Q27부터 매출</div><span class="pill wait">대기</span></div>
- <div class="st"><div class="w">연말</div><div class="e">GC랩텍 연결 편입 결정</div><div class="x">녹십자홀딩스 지분 일부 인수 논의</div></div>
- <div class="st"><div class="w">27년 중순</div><div class="e">FDA 허가·가던트 계약</div><div class="x">7~8월 본계약 예상(회사). "허가"는 BDD 지정일 가능성, 판매 허가는 전향 임상 필요</div><span class="pill risk">확인 필요</span></div>
- <div class="st"><div class="w">1H28</div><div class="e">미국 매출 개시</div><div class="x">2028 $30M → 2030 $100M(회사 목표)</div></div>
+ <div>${card('모멘텀과 일정','12/1 NH 콥데이 기준 회사 계획 · 지연 가능',`<div class="tl">
+ <div class="st"><div class="w">26.12</div><div class="e">FDA 본신청</div><div class="x">사전검토 "문제없음" 회신</div><span class="pill wait">대기</span></div>
+ <div class="st"><div class="w">4Q26</div><div class="e">매출 120~130억</div><div class="x">미달 시 26년 가이던스 360~370억 하회</div><span class="pill risk">확인</span></div>
+ <div class="st"><div class="w">27.1</div><div class="e">G-NIPT 일본 인가 신청</div><div class="x">1Q말 인증 → 2Q부터 매출, 27년 100억</div></div>
+ <div class="st"><div class="w">27.1H</div><div class="e">FDA 승인 · 랩텍 CB 전환</div><div class="x">6월 전후. 27.2H 이후로 밀리면 Sell</div><span class="pill risk">핵심</span></div>
+ <div class="st"><div class="w">27.7~8</div><div class="e">가던트 본계약</div><div class="x">로열티 25% 하회 시 Sell</div><span class="pill risk">핵심</span></div>
+ <div class="st"><div class="w">27.2H</div><div class="e">메디케어 코드 등재</div><div class="x">늦으면 28년 미국 매출 공백</div></div>
+ <div class="st"><div class="w">28.1H</div><div class="e">미국 판매</div><div class="x">28년 $30M → 30년 $1억+</div></div>
  </div>`)}
+ ${card('리스크','',`<ul class="def"><li>FDA 추가 자료 요구에 따른 승인 지연</li><li>가던트 본계약 수익 배분 미확정</li><li>메디케어 코드 등재 지연으로 28년 미국 매출 공백</li><li>4Q 매출 120~130억(+50~60% YoY) 미달 시 26년 가이던스 하회</li></ul>`)}</div>
  </div></section>`;
  /* 실적 */
  H+=`<section class="page" id="fin"><div class="page-head"><h1>실적</h1><p>억원, 연결. 1Q25~2Q26 삼성증권(Quantiwise), 3Q26 키움(11/20). 3Q26은 분기보고서(11/16)</p></div>
  <div class="two">${card('분기 매출과 영업이익률','',`<div class="ch-box"><canvas id="cQ"></canvas></div>`)}
- ${card('연간 매출·영업이익','2026E 키움, 2027E 내 추정(매출 +18%, OPM 10%)',`<div class="ch-box"><canvas id="cY"></canvas></div>`)}</div>
+ ${card('연간 매출·영업이익·순이익','2026E~2028E 내 추정(12/1 NH 콥데이 후)',`<div class="ch-box"><canvas id="cY"></canvas></div>`)}</div>
  ${card('외울 숫자','YoY는 같은 분기 비교',`<div class="tw"><table><thead><tr><th>분기</th><th class="n">매출</th><th class="n">YoY</th><th class="n">영업이익</th><th class="n">OPM</th><th class="n">순이익</th></tr></thead><tbody>${Q.map((r,i)=>{const p=i>=4?Q[i-4]:null;const y=p?(r.rev/p.rev-1)*100:null;return `<tr><td>${r.q}</td><td class="n">${nf(r.rev)}</td><td class="n ${cls(y)}">${pc(y)}</td><td class="n">${nf(r.op,1)}</td><td class="n">${nf(r.op/r.rev*100,1)}%</td><td class="n">${r.ni==null?'미확인':nf(r.ni,Number.isInteger(r.ni)?0:1)}</td></tr>`}).join('')}
  <tr><td><b>2025</b></td><td class="n"><b>315</b></td><td class="n up">+22%</td><td class="n"><b>12</b></td><td class="n">3.8%</td><td class="n"><b>40</b></td></tr>
  <tr><td><b>최근 4분기</b></td><td class="n"><b>${nf(ttmRev)}</b></td><td></td><td class="n"><b>${nf(ttmOp)}</b></td><td class="n">${nf(ttmOp/ttmRev*100,1)}%</td><td></td></tr></tbody></table></div>
- <div class="note" style="margin-top:10px">3Q26 매출 +1.2% YoY에 그친 건 리스크스크린·지놈헬스 재출시가 7월→9월로 밀려 약 10억이 4Q26로 넘어갔기 때문(키움). 하반기 검진 성수기 계절성이 있어 4Q가 가장 큼.</div>`)}
+ <div class="note" style="margin-top:10px"><b>본업:</b> 3Q 누적 매출 +5%(검진 −8%, 암 +3%)로 둔화. 산과·검진 30~40% 성장은 25년 얘기고, 26년 성장은 사실상 아이캔서치·G-NIPT 물량에 기대는 상황. 그래도 고정비 70~80% 구조라 26년 OP는 32억으로 +150% 이상, 4Q 매출 120~130억이면 분기 OPM 13%대 가능.</div>
+ <div class="note" style="margin-top:8px">3Q26 매출 +1.2% YoY에 그친 건 리스크스크린·지놈헬스 재출시가 7월→9월로 밀려 약 10억이 4Q26로 넘어갔기 때문(키움). 하반기 검진 성수기 계절성이 있어 4Q가 가장 큼.</div>`)}
+ ${card('연간 추정 (억원)','2026E~2028E 내 추정 · 회사 가이던스 26년 매출 360~370억·OPM 하이싱글, 4Q 120~130억 · 신한(11/27) 26F 371억·37억, 27F 472억·63억',`<div class="tw"><table><thead><tr><th>연도</th><th class="n">매출</th><th class="n">YoY</th><th class="n">영업이익</th><th class="n">OPM</th><th class="n">순이익</th></tr></thead><tbody>${Y.slice(1).map((r,i)=>{const p=Y[i];const y=(r.rev/p.rev-1)*100;return `<tr${r.e?'':' class="muted"'}><td>${r.y}</td><td class="n">${nf(r.rev)}</td><td class="n ${cls(y)}">${pc(y)}</td><td class="n">${nf(r.op)}</td><td class="n">${nf(r.op/r.rev*100,1)}%</td><td class="n">${nf(r.ni)}</td></tr>`}).join('')}</tbody></table></div>`)}
  ${card('사업부 매출 (억원)','1H26 비중: 암검사 38% · 산과 28% · 유전희귀 19% · 검진 15% / 내수 98%',`<div class="ch-box"><canvas id="cS"></canvas></div>`)}
  </section>`;
  /* 성장 지표 */
  H+=`<section class="page" id="kpi"><div class="page-head"><h1>성장 지표</h1><p>검사 건수와 거래처 · 회사·키움·삼성</p></div>
  <div class="two">${card('G-NIPT(산전 선별) 검사 건수','2026 목표 3만 건(+20%). 3Q26 11,300건 YoY +46.8%',`<div class="ch-box"><canvas id="cN"></canvas></div>`)}
  ${card('아이캔서치(다중암 조기진단) 검사 건수','2024 출시 → 2025 5배. 3Q26 4,200건 YoY +147%',`<div class="ch-box"><canvas id="cI"></canvas></div>`)}</div>
- <div class="two">${card('아이캔서치 거래처','',`<ul class="def"><li>국내 기업 거래처 120개(1H26) → 연내 160~170개 목표</li><li>상급종합병원 보급률 100%, 일반 종합병원 40%(삼성)</li><li>삼성그룹 임직원 검진(약 7만 명, 가족 포함 23만 명) → LG·대한항공·기아·한수원 추가(1H26)</li><li>일본 거래처 33개(도쿄 캔서클리닉, 쇼와의대 등)</li><li>국내 암 스크리닝 점유율 사실상 100%(회사 주장)</li></ul>`)}
+ <div class="two">${card('아이캔서치 거래처','12/1 NH 콥데이',`<ul class="def"><li>국내 거래처 24년 35곳 → 25년 86곳 → 3Q26 147곳 → 26E 166곳</li><li>계약~실검사 리드타임 약 1년 → 26년 신규 80곳은 27년 물량</li><li>기업 검진: 삼성(25) → LG·대한항공·기아·한수원·CJ(26). 삼성 검진 대상 약 24만 명</li><li>일본 거래처 25년 18곳 → 3Q26 42곳(쇼와·후지타 의대, 하네다·도쿄 캔서클리닉 등)</li><li>국내 암 스크리닝 점유율 사실상 100%(회사 주장), 엔드유저가 약 60만원 vs 국내 경쟁사 약 80만원</li></ul>`)}
  ${card('판가 사다리','같은 검사가 해외로 가면 단가가 몇 배가 되는지',`<table><thead><tr><th>검사</th><th class="n">한국</th><th class="n">일본</th><th class="n">미국</th></tr></thead><tbody>
- <tr><td>G-NIPT</td><td class="n">35만원</td><td class="n">120~160만원</td><td class="n">240~320만원</td></tr>
+ <tr><td>G-NIPT</td><td class="n">30~40만원</td><td class="n">100~120만원</td><td class="n">240~320만원(키움)</td></tr>
  <tr><td>아이캔서치 / PancSight</td><td class="n">30~40만원</td><td class="n">3~4배</td><td class="n">$1,000~1,200(5~6배)</td></tr></tbody></table>
- <p class="cap" style="margin-top:8px">회사는 국내 OPM 20%, 미국 40~50% 가능하다고 설명(컨콜). 미국은 가던트와 매출 배분(가던트 4 : 랩텍 6) 논의 중으로 미확정.</p>`)}</div>
+ <p class="cap" style="margin-top:8px">회사는 국내 OPM 20%, 미국 40~50% 가능하다고 설명(컨콜). 미국은 매출의 25~30%를 지놈이 로열티로 먼저 받고, 나머지를 랩텍:가던트 6:4로 나누는 틀(본계약 전, 미확정).</p>`)}</div>
  </section>`;
 
  /* 기술 */
@@ -138,116 +148,119 @@ function build(){
  ${card('검사별 비교','회사·IR·Grail/Guardant 공시 기준 · 연구 설계가 달라 직접 비교 아님',`<div class="tw"><table><thead><tr><th></th><th>아이캔서치 (지씨지놈)</th><th>Galleri (Grail)</th><th>Shield (가던트)</th><th>PancSight (지씨지놈·미국)</th></tr></thead><tbody>
  <tr><td>대상</td><td>10종 암(2028 20종)</td><td>50종 이상 + 발생 부위</td><td>대장암 1종(+MCD 10종 개발)</td><td>췌장암 1종</td></tr>
  <tr><td>방식</td><td>저밀도 전장 시퀀싱 + AI</td><td>표적 메틸화</td><td>메틸화·변이</td><td>cfDNA 조각 + 면역세포 유래 비율</td></tr>
- <tr><td>민감도 / 특이도</td><td>84.5% / 94.5%</td><td>35~40% / 99.6~99.85%(전향)</td><td>83% / 90%</td><td>1·2기 87.5% / 95.4%</td></tr>
- <tr><td>가격</td><td>국내 약 37만원 · 일본 ¥165,000</td><td>정가 $949</td><td>약 $1,000(회사 비교)</td><td>$1,000~1,200 목표</td></tr>
+ <tr><td>민감도 / 특이도</td><td>84.5% / 94.5%</td><td>35~40% / 99.6~99.85%(전향)</td><td>83% / 90%</td><td>93.7% / 95.4%(1·2기 87.5%)</td></tr>
+ <tr><td>가격</td><td>국내 약 37만원 · 일본 ¥165,000</td><td>정가 $949</td><td>약 $1,000(회사 비교)</td><td>$1,200 제안(가던트)</td></tr>
  <tr><td>연간 검사</td><td>2025 5,100 → 2026E 1.2만 건</td><td>2025 18.5만+ 건</td><td>2026E 27~28.5만 건</td><td>1H28 개시 목표</td></tr>
- <tr><td>규제</td><td>국내·일본 상용</td><td>LDT 판매, FDA 자문위 찬성 7·반대 2(9/23)</td><td>FDA 승인·메디케어 급여</td><td>BDD 신청 예정 → 27년 허가 목표</td></tr></tbody></table></div>`)}
+ <tr><td>규제</td><td>국내·일본 상용</td><td>LDT 판매, FDA 자문위 찬성 7·반대 2(9/23)</td><td>FDA 승인·메디케어 급여</td><td>26.12 FDA 본신청 → 27.1H 승인 목표</td></tr></tbody></table></div>`)}
  ${card('쓰리빌리언은 왜 같이 보나','',`<ul class="def"><li>사업은 다름: 쓰리빌리언은 AI로 희귀질환 유전체를 해석하는 서비스(해외 B2B 비중 높음), 지씨지놈은 검사실 기반 NIPT·암 검사</li><li>같은 '국내 상장 유전체' 바스켓으로 움직임: 상장 이후 일간 수익률 상관계수 0.39</li><li><b>GVA는 쓰리빌리언을 주식이 아닌 CB 25억 + 전환우선주 25억(전환가 12,501원)으로 보유</b>. 현재가 {{sTbPx}}은 전환가의 {{sTbConv}} → 적자·고밸류 바이오는 조건으로 사는 하우스</li><li>지씨지놈은 흑자·순현금으로 같은 업종 안에서 '주식으로 살 수 있는' 쪽</li></ul>`)}
  </section>`;
  /* 미국·일본 */
- H+=`<section class="page" id="us"><div class="page-head"><h1>미국·일본</h1><p>Base 시총에는 넣지 않은 옵션</p></div>
- <div class="two">${card('일본 아이캔서치 매출 (억원)','그룹 일본법인(GC Lymphotec) 기준 매출로 보임 · 지씨지놈 장부의 대 GC Lymphotec 매출은 9M26 0.3억, 전체 수출 4.7억(분기보고서)',`<div class="ch-box"><canvas id="cJ"></canvas></div>`)}
- ${card('췌장암 조기진단 성능 비교','후향적 결과. 키움·삼성·컨콜 정리',`<div class="tw"><table><thead><tr><th>제품</th><th class="n">민감도</th><th class="n">특이도</th><th class="n">1/2기 민감도</th><th>상태</th></tr></thead><tbody>
- <tr><td><b>PancSight(지씨지놈)</b></td><td class="n">95.0%</td><td class="n">95.6%</td><td class="n"><b>87.5~91.7%</b></td><td>BDD 신청 예정</td></tr>
+ H+=`<section class="page" id="us"><div class="page-head"><h1>미국·일본</h1><p>Base 목표 시총의 62%가 미국 · 일본은 27년 G-NIPT 인가가 관건</p></div>
+ <div class="two">${card('일본 매출 (억원)','26년은 아이캔서치. 27년 100억은 G-NIPT를 더한 회사 목표 · 지씨지놈 장부의 대 GC Lymphotec 매출은 9M26 0.3억(분기보고서)이라 지놈 몫 구조 확인 필요',`<div class="ch-box"><canvas id="cJ"></canvas></div>`)}
+ ${card('일본 G-NIPT: 단기 실적 트리거','12/1 NH 콥데이',`<ul class="def">
+ <li>27.1월 후생성 인가 신청 → 1Q말 인증 → 2Q~하반기 매출</li>
+ <li>일본 NIPT 단가 100~120만원 = 한국 30~40만원의 3~4배, 물량까지 보면 시장은 한국의 10배 이상</li>
+ <li>국내 G-NIPT 26년 80~90억(25년 62억) → 일본 27년 100억, 2~3년 내 800억(회사 내부 추정)</li>
+ <li>아이캔서치 일본은 원격 판독: 일본 랩이 시퀀싱 → 데이터 전송 → 지놈이 판독·리포트(계약금·랩 세팅료 + 건당 판독료)</li>
+ <li class="up">일본 100억은 G-NIPT 인가(27.1Q)가 밀리지 않는다는 전제. 지연되면 Hold 조건</li></ul>`)}</div>
+ ${card('PancSight 성능 비교','PancSight는 10월 컷오프(회사 IR). 다른 제품은 키움·삼성·컨콜 정리, 연구 설계가 달라 직접 비교 아님',`<div class="tw"><table><thead><tr><th>제품</th><th class="n">민감도</th><th class="n">특이도</th><th class="n">1/2기 민감도</th><th>상태</th></tr></thead><tbody>
+ <tr><td><b>PancSight(지씨지놈)</b></td><td class="n"><b>93.7%</b></td><td class="n"><b>95.4%</b></td><td class="n"><b>87.5%</b></td><td>26.12 FDA 본신청, AUC 0.961</td></tr>
+ <tr><td>메디케어 급여 기준</td><td class="n">74%</td><td class="n">90%</td><td class="n">-</td><td>혈액 스크리닝 + FDA 승인 시 코드 등재 가능(회사가 받은 가이던스)</td></tr>
+ <tr><td>SimpleScreen CRC(프리놈, 대장암)</td><td class="n">81.1%</td><td class="n">90.4%</td><td class="n">-</td><td>2026.7 FDA 승인</td></tr>
+ <tr><td>Shield(가던트, 대장암)</td><td class="n">83%</td><td class="n">90%</td><td class="n">1기 58%</td><td>FDA 승인·메디케어 급여</td></tr>
  <tr><td>PDACatch(S사)</td><td class="n">84.0%</td><td class="n">89.0%</td><td class="n">75.4%</td><td>2023 출시</td></tr>
  <tr><td>Avantect(C사)</td><td class="n">68.3%</td><td class="n">96.9%</td><td class="n">68.3%</td><td>2023 출시</td></tr>
- <tr><td>PancreaSure(Immunovia)</td><td class="n">-</td><td class="n">94%</td><td class="n">78%(고위험군)</td><td>2025.9 LDT, CMS $897</td></tr>
- <tr><td>Freenome(대장암)</td><td class="n">81%</td><td class="n">90.4%</td><td class="n">-</td><td>2026.7 FDA 승인</td></tr>
- <tr><td>메디케어 등재 기준</td><td class="n">74%</td><td class="n">90%</td><td class="n">-</td><td>회사가 들은 가이던스</td></tr></tbody></table></div>`)}</div>
- ${card('미국 구조: 지씨지놈 몫은 얼마인가','가장 많이 받을 질문',`<ul class="def">
- <li class="up"><b>분기보고서(11/16):</b> GC랩텍 9M26 매출 226억·순이익 28억이지만 <b>자본 -205억(자본잠식)</b>. 지씨지놈 장부엔 지분법 손익 미반영(장부가 97억 변동 없음, PPA 잠정). 주력은 혈장 공여자 선별검사, 임직원 17명</li>
- <li>미국 사업 주체는 관계사 <b>GC랩텍</b>(CLIA 실험실). 지씨지놈 지분 24.1% → 컨버터블 노트 전환 시 31%(내년 상반기), 지씨지놈은 로열티 수취</li>
- <li>최대주주 녹십자홀딩스 51% → 지씨지놈이 일부를 가져와 연결 편입하는 방안 논의, 연말 결정 예정</li>
- <li>유통: 가던트헬스와 계약 협의. 매출 배분 4:6(가던트:랩텍) 논의 중, 미확정</li>
- <li>회사 목표: 2028 $3,000만(대상 200만 명 × 채택률 1.5% × $1,000), 2030 $1억</li>
- <li>벤치마크: 가던트 쉴드 2024.9 출시 후 매출 급증, 가던트 시총 2년 만에 약 5조 → 30조원(컨콜 설명) / 그레일 Galleri 2Q26 6.1만 건(+35%), FDA 자문위 찬성 7·반대 2</li>
- <li class="up">리스크: 후향적 데이터 기준. 그레일은 전향적 연구에서 민감도가 최대 40% 떨어졌음(삼성)</li></ul>`)}
+ <tr><td>PancreaSure(Immunovia)</td><td class="n">-</td><td class="n">94%</td><td class="n">78%(고위험군)</td><td>2025.9 LDT, CMS $897</td></tr></tbody></table></div>`)}
+ ${card('미국 수익 배분: 지씨지놈 몫','12/1 NH 콥데이 · 가던트 본계약(27.7~8월) 전이라 미확정 · 계산은 FDA·로열티 탭',`<ul class="def">
+ <li><b>로열티 선수취:</b> 23년 GC랩텍 계약으로 미국 총매출의 25%, 5천만불 초과 시 30%를 지놈이 먼저 가져감</li>
+ <li><b>나머지는 랩텍:가던트 6:4</b>, 총원가는 각자 부담. 랩텍 지분 24~25% → CB 500만불 27.상반기 전환 시 약 31% → 지분법이익 추가</li>
+ <li><b>매출 1억불이면 매출 기준 30%, 이익 기준 약 60%가 지놈 귀속</b> → 비용이 거의 없는 로열티라 미국 매출이 곧바로 이익</li>
+ <li>유통: 가던트가 먼저 제안, OEM으로 가던트 이름으로 미국 의료기관 납품. 췌장암은 가던트 독점, 가던트가 수년간 췌장암을 자체 개발·판매하지 않는 조항 준비 중. 건당 약 $1,200 제안 받음(쉴드 약 $1,000)</li>
+ <li>연결 편입: 녹십자홀딩스 보유 랩텍 지분 20% 인수 협의 중(미정), 담당자는 연결 편입보다 지분법 유지 선호</li>
+ <li>회사 목표: 28년 $3,000만(고위험군 200만 명 × 채택률 1.5% × $1,000) → 30년 $1억+(채택률 5%와 같은 뜻). 가던트 쉴드 채택률은 25~30%</li>
+ <li class="up"><b>GC랩텍 재무(분기보고서 11/16):</b> 9M26 매출 226억·순이익 28억이지만 자본 −205억(자본잠식). 지씨지놈 장부엔 지분법 손익 미반영(PPA 잠정) → 지분법 몫(Base 가치의 9%)은 랩텍 재무 정상화가 전제</li></ul>`)}
+ ${card('왜 현실성 있는 꿈인가','10월 노션 리서치 + 컨콜 + 12/1 콥데이',`<ul class="def">
+ <li><b>모델은 증명됨:</b> 가던트 Shield(대장암 혈액검사) 24.9 출시 후 500만불 → 26년 2억불+ 전망</li>
+ <li><b>췌장암은 빈 시장:</b> 4기 이후에야 증상이 나타나는 무증상 암, 내시경 같은 대체 선별 수단 없음 → 독점 포지셔닝 가능</li>
+ <li><b>수요가 늘어남:</b> 고위험군(췌장염·낭종·가족력) 25년 약 200만 명, 27~28년 300~400만 명 전망도. GLP-1 복용자 증가가 췌장염을 늘려 고위험군 유입 확대</li>
+ <li><b>가던트가 지씨지놈을 볼 이유:</b> 메틸화 방식은 조기암 민감도가 낮음(쉴드 1기 58% vs PancSight 1·2기 87.5%). 알고리즘을 바꾸려면 처음부터 재설계해야 해 약 5년 걸린다는 회사 설명</li>
+ <li><b>플랫폼 확장:</b> 대장암 단일 검사 개발 완료(내부 민감도 94%·특이도 97%, 가던트와는 안 하기로 해 타사와 협의 가능), 미국은 췌장암 → 폐암 순</li></ul>`)}
  </section>`;
-
  /* 허가·로열티 */
- H+=`<section class="page" id="reg"><div class="page-head"><h1>미국 허가 가능성과 로열티</h1><p>BDD 요건·2026년 사례·로열티와 지분법 손익 · 가능성 %와 로열티율은 내 추정</p></div>
- <div class="kpis">${kpi('BDD 지정 가능성','약 70%','요건 충족 쉬움, 비슷한 사례 다수','reg')}${kpi('FDA 판매 허가 27년 중순','10% 미만','전향 임상 없음 · Freenome은 4.8만 명','reg')}${kpi('2030 로열티(회사 목표·8%)','약 67억','2026E 영업이익 28억의 2.4배','reg')}${kpi('로열티 구조 시총 애드','+160~600억','성공확률 35% · 연결 편입 없을 때','dream')}</div>
- <div class="two">${card('BDD 요건 (FD&C 515B조)','신청 후 60일 안에 결정 · 지정은 허가가 아님',`<table class="vs"><tbody>
- <tr><td>① 필수</td><td>생명을 위협하는 질환을 더 효과적으로 진단 → 췌장암 조기 발견, 충족 가능성 높음</td></tr>
- <tr><td>② 택1</td><td>(A) 획기적 기술 (B) <b>승인된 대안 없음</b> (C) 상당한 이점 (D) 환자 최선의 이익 → 승인된 췌장암 혈액 선별검사가 없어 (B) 해당</td></tr>
- <tr><td>제도 규모</td><td>누적 지정 1,320건 중 판매 허가 210건(16%, 2026.6.30 FDA)</td></tr>
- <tr><td>공시상 단계</td><td>분기보고서(11/16): PancSight '기술개발·알고리즘 고도화', FDA 규제 컨설팅 계약(2026.11)으로 <b>BDD 신청 준비 중</b>, 미국 의료기관 검체 계약(2026.6). '27년 허가'는 공시에 없음</td></tr>
- <tr><td>감점 요인</td><td>후향적 사례-대조 데이터뿐, 미국 사용 대상 집단·검증 계획 요구 가능</td></tr></tbody></table>`)}
- ${card('2025~26 사례','',`<div class="tw"><table><thead><tr><th>제품</th><th>날짜</th><th>결과</th><th>시사점</th></tr></thead><tbody>
+ const usRow=(l,m)=>{const u=usv(m);return `<tr><td>${l}</td><td class="n">$${m}M = ${nf(u.s)}</td><td class="n">${nf(u.roy)}</td><td class="n">${nf(u.rop)}</td><td class="n">${nf(u.eq)}</td><td class="n"><b>${nf(u.inc)}</b></td><td class="n">${nf(u.roy/u.s*100)}% / ${nf(u.inc/u.op*100)}%</td></tr>`};
+ H+=`<section class="page" id="reg"><div class="page-head"><h1>FDA 일정과 수익 배분</h1><p>12/1 NH 콥데이 기준 회사 설명 · 계산 가정은 내 메모</p></div>
+ <div class="kpis">${kpi('FDA 사전검토','문제없음','11월 말 회신 · "문서화해 제출"','reg')}${kpi('본신청','2026.12','27.1H(6월 전후) 승인 목표','reg')}${kpi('로열티','25~30%','미국 총매출에서 선수취 · 5천만불 초과 시 30%','reg')}${kpi('1억불일 때 지놈 귀속 이익','344억','미국 사업 이익 630억의 55% · 26E 영업이익 32억의 11배','dream')}</div>
+ <div class="two">${card('FDA 진행','회사 IR 설명 · 승인 전 공식 발표는 FDA 요청으로 자제 중이라 공시 없음',`<div class="tw"><table><thead><tr><th>단계</th><th>시점</th><th>상태</th></tr></thead><tbody>
+ <tr><td>미국 현지 검체 모집</td><td>26.상반기</td><td class="d">완료</td></tr>
+ <tr><td>데이터 컷오프</td><td>26.10월말</td><td class="d">완료 · 민감도 93.7%·특이도 95.4%·1/2기 87.5%</td></tr>
+ <tr><td>사전검토 제출</td><td>11월 말</td><td class="d">"문제없음, 문서화해 제출" 회신</td></tr>
+ <tr><td><b>본신청</b></td><td><b>26.12</b></td><td class="d">대기</td></tr>
+ <tr><td><b>승인</b></td><td><b>27.1H</b></td><td class="d">6월 전후. 27.2H 이후로 밀리면 Sell</td></tr>
+ <tr><td>보험·유통</td><td>27.2H</td><td class="d">메디케어 코드 등재, 가던트 본계약 27.7~8월</td></tr>
+ <tr><td>판매</td><td>28.1H</td><td class="d">28년 $30M → 30년 $1억+</td></tr></tbody></table></div>`)}
+ ${card('승인 기준과 성능','PancSight가 넘어야 할 선과 최근 승인 사례',`<table class="vs"><thead><tr><th></th><th class="n">민감도</th><th class="n">특이도</th></tr></thead><tbody>
+ <tr><td><b>PancSight 10월 컷오프</b></td><td class="n"><b>93.7%</b> (1·2기 87.5%)</td><td class="n"><b>95.4%</b></td></tr>
+ <tr><td>메디케어 급여 기준</td><td class="n">74%</td><td class="n">90%</td></tr>
+ <tr><td>프리놈 SimpleScreen(26.7 FDA 승인)</td><td class="n">81.1%</td><td class="n">90.4%</td></tr>
+ <tr><td>가던트 Shield</td><td class="n">83% (1기 58%)</td><td class="n">90%</td></tr></tbody></table>
+ <p class="cap" style="margin-top:8px">상용화된 이그젝트 사이언스·가던트 모두 PancSight보다 성능이 낮고, 경쟁 제품이 없어 승인 컨빅션이 높다는 회사 설명. 리스크는 FDA 추가 자료 요구로 승인이 늦어지는 것.</p>`)}</div>
+ <div class="two">${card('수익 배분 계산기','미국 매출 → 로열티 선수취 → 나머지 6:4 → 랩텍 지분법',`<div class="fin-in">
+ <label>미국 매출($M)<input type="number" id="rU" value="100" step="10"></label>
+ <label>로열티율 5천만$ 미만(%)<input type="number" id="rR1" value="25" step="1"></label>
+ <label>로열티율 5천만$ 이상(%)<input type="number" id="rR2" value="30" step="1"></label>
+ <label>로열티 영업이익률(%)<input type="number" id="rRM" value="70" step="5"></label>
+ <label>미국 사업 OPM(%)<input type="number" id="rOP" value="45" step="5"></label>
+ <label>랩텍 몫(%)<input type="number" id="rLab" value="60" step="5"></label>
+ <label>랩텍 지분(%)<input type="number" id="rSt" value="31" step="1"></label>
+ <label>법인세(%)<input type="number" id="rTax" value="20" step="1"></label></div>
+ <div id="rOut"></div><p class="cap" style="margin-top:6px">미국 사업 영업이익 = 매출 × OPM. 여기서 로열티 영업이익을 뺀 나머지를 랩텍:가던트로 나누고, 법인세 뒤 랩텍 지분만큼이 지분법이익. 환율 1,400원. 기본값이 내 메모의 Base 30E(로열티 영업이익 294억 + 지분법 50억 = 344억, 55%)와 같음.</p>`)}
+ ${card('연도별 지놈 몫 (억원)','기본 가정 그대로 · 마지막 열은 매출 기준 / 이익 기준 귀속률',`<div class="tw"><table><thead><tr><th>경로</th><th class="n">미국 매출</th><th class="n">로열티 매출</th><th class="n">로열티 OP</th><th class="n">지분법</th><th class="n">귀속 이익</th><th class="n">매출 / 이익 기준</th></tr></thead><tbody>
+ ${usRow('Base 28E',30)}${usRow('Base 29E',55)}${usRow('Base 30E',100)}${usRow('Bull 30E',160)}${usRow('Bear 30E',30)}</tbody></table></div>
+ <p class="cap" style="margin-top:8px">가던트 본계약에서 1억불 구간 로열티가 30% → 25%로 5%p 내려가면 미국 가치가 약 330억 줄어듦(2,716억 → 2,386억).</p>`)}</div>
+ ${card('최근 액체생검 FDA 사례(참고)','BDD는 혁신기기 지정으로, PancSight는 본신청 단계',`<div class="tw"><table><thead><tr><th>제품</th><th>날짜</th><th>결과</th><th>시사점</th></tr></thead><tbody>
  <tr><td>Shield MCD(가던트)</td><td>2025.6</td><td>BDD</td><td class="d">유통 파트너가 자체 다중암 검사 보유</td></tr>
  <tr><td>SPOT-MAS 10(Gene Solutions)</td><td>2026.5</td><td>BDD</td><td class="d">조각 패턴 방식 아시아 회사도 지정</td></tr>
  <tr><td><b>SimpleScreen CRC(Freenome)</b></td><td>2026.7</td><td><b>FDA 허가</b></td><td class="d">4.8만 명 전향 임상, 민감도 81%·특이도 90%</td></tr>
  <tr><td>Galleri(Grail)</td><td>2026.9</td><td>자문위 7:2</td><td class="d">2019 BDD 후 7년째 최종 승인 대기</td></tr>
  <tr><td>MCED(Natera)</td><td>2026.10</td><td>BDD</td><td class="d">성능 미공개</td></tr>
- <tr><td>PancreaSure(Immunovia)</td><td>2025.9</td><td>LDT 출시</td><td class="d">CMS $897에도 1H26 매출 SEK 0.76M</td></tr></tbody></table></div>`)}</div>
- ${card('일정별 가능성 (내 추정)','회사가 말한 "27년 FDA 허가"는 BDD 지정일 가능성이 큼 · 삼성은 "28년 보험코드, LDT 상업화"로 적음',`<div class="tw"><table><thead><tr><th>단계</th><th>회사 일정</th><th class="n">가능성</th><th>근거</th></tr></thead><tbody>
- <tr><td>BDD 지정</td><td>2Q27 초</td><td class="n up">약 70%</td><td class="d">요건 ①·②(B) 충족, 사례 다수</td></tr>
- <tr><td>가던트 본계약</td><td>27년 7~8월</td><td class="n">약 50%</td><td class="d">자체 Shield MCD 보유, 4:6 협의 중</td></tr>
- <tr><td>LDT 출시</td><td>1H28</td><td class="n">50~60%</td><td class="d">GC랩텍 CLIA 실험실, FDA 허가 불필요</td></tr>
- <tr><td>메디케어 급여</td><td>28년</td><td class="n">30~40%</td><td class="d">진단검사는 RAPID 제외 → MolDX 지역 심사</td></tr>
- <tr><td>FDA 판매 허가</td><td>27년 중순(키움)</td><td class="n down">10% 미만</td><td class="d">전향 임상 필요, Freenome은 임상부터 약 5년</td></tr></tbody></table></div>`)}
- <div class="two">${card('손익에 들어오는 길','',`<table class="vs"><thead><tr><th>경로</th><th>매출</th><th>영업이익</th><th>순이익</th></tr></thead><tbody>
- <tr><td>로열티(율 비공개)</td><td>○</td><td>○ 거의 그대로</td><td>○</td></tr>
- <tr><td>마일스톤 잔여 약 137억</td><td>○ 일회성</td><td>○</td><td>○</td></tr>
- <tr><td>지분법 24.1%→31%</td><td>×</td><td>×</td><td>○ 영업외</td></tr>
- <tr><td>연결 편입 시</td><td>○ 랩텍 전부</td><td>○</td><td>비지배 차감</td></tr></tbody></table>
- <p class="cap" style="margin-top:8px">북미 권리는 2023.4 GC랩텍에 독점 라이선스($10.3M, 누적 수취 6.7억). 랩텍 1H26 매출 158억·순이익 15억.</p>`)}
- ${card('로열티 계산기','미국 검사 매출 → 랩텍 몫 → 지씨지놈 손익',`<div class="fin-in">
- <label>미국 검사 매출($M)<input type="number" id="rU" value="100" step="10"></label>
- <label>랩텍 몫(%)<input type="number" id="rS" value="60" step="5"></label>
- <label>로열티율(%)<input type="number" id="rR" value="8" step="1"></label>
- <label>랩텍 순이익률(%)<input type="number" id="rM" value="20" step="5"></label>
- <label>지분율(%)<input type="number" id="rE" value="31" step="1"></label>
- <label>성공확률(%)<input type="number" id="rP" value="35" step="5"></label></div>
- <div id="rOut"></div><p class="cap" style="margin-top:6px">시총 애드 = (로열티 + 지분법) × PER 20배 ÷ 1.75(연 15%, 4년 할인) × 성공확률. 환율 1,400원.</p>`)}</div>
- ${card('시나리오 표 (억원, 연간)','랩텍 몫 60%, 랩텍 순이익률 15~25%',`<div class="tw"><table><thead><tr><th>경로</th><th>연도</th><th class="n">미국 매출</th><th class="n">로열티 5%</th><th class="n">8%</th><th class="n">10%</th><th class="n">지분법 31%</th></tr></thead><tbody>
- <tr><td>회사 목표</td><td>2028</td><td class="n">$30M = 420</td><td class="n">13</td><td class="n">20</td><td class="n">25</td><td class="n">12~20</td></tr>
- <tr><td>회사 목표</td><td>2030</td><td class="n">$100M = 1,400</td><td class="n">42</td><td class="n"><b>67</b></td><td class="n">84</td><td class="n">39~65</td></tr>
- <tr><td>보수</td><td>2028</td><td class="n">$5M = 70</td><td class="n">2</td><td class="n">3</td><td class="n">4</td><td class="n">2~3</td></tr>
- <tr><td>보수</td><td>2030</td><td class="n">$30M = 420</td><td class="n">13</td><td class="n">20</td><td class="n">25</td><td class="n">12~20</td></tr></tbody></table></div>
- <p class="cap" style="margin-top:8px">2026E(키움) 매출 347억·영업이익 28억 대비 회사 목표 2030·8%면 매출 +19%, 영업이익 3.4배. 로열티율 근거: Freenome→Exact 0~10%, 9월 가이드 8% 가정. GC랩텍 재무(부채 > 자산 표기)는 확인 필요.</p>`)}
+ <tr><td>PancreaSure(Immunovia)</td><td>2025.9</td><td>LDT 출시</td><td class="d">CMS $897에도 1H26 매출 SEK 0.76M</td></tr></tbody></table></div>`)}
  </section>`;
-
- /* 꿈의 지도 */
- H+=`<section class="page" id="dream"><div class="page-head"><h1>꿈의 지도</h1><p>바이오는 꿈을 파는 곳 · 현실성 있는 꿈과 결말 · 시총 애드 기준(억원)</p></div>
- <div class="kpis">${kpi('지금 시총',L('mc'),L('sUsSub'),'dream')}${kpi('미국 사업가치(100%)','7,000억~1.4조','2030 $1억 × 매출 5~10배','dream')}${kpi('연결 편입 시 귀속 애드','+2,200~4,400억','현재가치, 55% 귀속','dream')}${kpi('다중암까지 가면','+1조원대','2032 $3억 × 8배, 현재가치','dream')}</div>
- ${card('왜 현실성 있는 꿈인가','10월 노션 리서치 + 컨콜',`<ul class="def">
- <li><b>모델은 증명됨:</b> 가던트 Shield(대장암 혈액검사) 2026 가이던스 27~28.5만 건, $218~230M → 10~20배면 3.1~6.3조원</li>
- <li><b>췌장암은 빈 시장:</b> 평균위험 대상 표준 혈액 선별검사 없음. 고위험군은 MRI·EUS 감시라 비싸고 침습적 → <b>혈액으로 먼저 거르는 방식</b>이 유력</li>
- <li><b>물량이 과하지 않음:</b> $1억 ÷ 건당 $1,500 = 연 6.7만 건 = Shield 올해 물량의 4분의 1. 미국 신규 환자 대장암 15.9만 · 췌장암 6.75만 명</li>
- <li><b>가던트가 지씨지놈을 볼 이유:</b> 자체 Shield MCD 췌장암 민감도 약 68% vs PancSight 1·2기 87.5~91.7%. 경쟁사 ClearNote는 가던트와 직접 경쟁 → 기술을 넘길 이유 없음. 지씨지놈은 국내에서 Guardant360을 팔아 온 관계</li>
- <li><b>플랫폼 확장:</b> 췌장암 다음 간암·유방암·폐암을 2년에 하나씩 → 파트너십 장기화</li></ul>`)}
- ${card('관문을 넘을 때마다 붙는 시총','연결 편입(55%)·매출 5배 기준 현재가치 2,200억 × 단계별 성공확률(내 추정). 막대 = 국내 몫(Base 2,070억) + 미국 애드, 선 = 지금 시총',`<div class="ch-box tall"><canvas id="cDream"></canvas></div>
- <div class="tw"><table><thead><tr><th>단계</th><th class="n">성공확률</th><th class="n">애드(5배)</th><th class="n">애드(10배)</th><th>확인할 숫자</th></tr></thead><tbody>
- <tr><td>지금(데이터 대기)</td><td class="n">20%</td><td class="n">+440</td><td class="n">+880</td><td class="d">-</td></tr>
- <tr><td>미국 1,500명 결과 양호</td><td class="n">30%</td><td class="n">+660</td><td class="n">+1,320</td><td class="d">특이도 98% 이상에서 1·2기 민감도 80% 후반~90%, 당뇨·췌장염·낭종에서 위양성 낮음</td></tr>
- <tr><td>BDD 지정</td><td class="n">40%</td><td class="n">+880</td><td class="n">+1,760</td><td class="d">신청 후 60일</td></tr>
- <tr><td>가던트 본계약</td><td class="n">55%</td><td class="n">+1,210</td><td class="n">+2,420</td><td class="d">배분 비율, 계약금·마일스톤</td></tr>
- <tr><td>LDT 출시·급여</td><td class="n">75%</td><td class="n">+1,650</td><td class="n">+3,300</td><td class="d">MolDX 기술평가, 수가</td></tr>
- <tr><td>미국 매출 $30M</td><td class="n">90%</td><td class="n">+1,980</td><td class="n">+3,960</td><td class="d">분기 검사 건수</td></tr></tbody></table></div>`)}
- ${card('꿈의 크기별 시총 애드','2030 미국 췌장암 $1억 기준, 할인 연 15%(÷1.75)',`<div class="tw"><table><thead><tr><th>꿈의 크기</th><th class="n">미국 사업가치</th><th class="n">귀속</th><th class="n">2030 애드</th><th class="n">현재가치 애드</th></tr></thead><tbody>
- <tr><td>로열티 + 지분 · 5배</td><td class="n">7,000억</td><td class="n">약 35%</td><td class="n">+2,450억</td><td class="n">+1,400억</td></tr>
- <tr><td><b>연결 편입 · 5배</b></td><td class="n">7,000억</td><td class="n">55%</td><td class="n"><b>+3,850억</b></td><td class="n"><b>+2,200억</b></td></tr>
- <tr><td>연결 편입 · 10배</td><td class="n">1.4조</td><td class="n">55%</td><td class="n">+7,700억</td><td class="n">+4,400억</td></tr>
- <tr><td>다중암 $300M(2032) · 8배 · 연결</td><td class="n">3.4조</td><td class="n">55%</td><td class="n">+1.85조</td><td class="n">+1.0조</td></tr>
- <tr><td class="muted">참고: Shield $224M × 10~20배</td><td class="n muted">3.1~6.3조</td><td></td><td></td><td></td></tr></tbody></table></div>
- <div class="note" style="margin-top:10px"><b>현실 체크:</b> 연결 편입이 안 되면 귀속이 35%로 줄고, 로열티만이면 애드는 +160~600억. 공개된 특이도는 95.4%라 98%까지 올리는 게 첫 관문. 꿈의 전제는 '미국 데이터 → 가던트 본계약 → 연결 편입' 세 가지가 함께 가는 것.</div>`)}
+ /* 시나리오 */
+ H+=`<section class="page" id="dream"><div class="page-head"><h1>FDA 시나리오와 채택률</h1><p>판단 기준은 FDA 일정 · 금액은 목표 시총(30E 가치를 연 15%·3년 할인한 27E) · 내 메모(12/1)</p></div>
+ <div class="note" data-live="band" hidden></div>
+ <div class="kpis">${kpi('Bear','1,412억',`지금 대비 ${L('pBear')}`,'val')}${kpi('미국만 Bear','2,379억',`지금 대비 ${L('pUsBear')}`,'dream')}${kpi('Base','4,379억',`지금 대비 ${L('pBase')}`,'val')}${kpi('Bull','7,189억',`지금 대비 ${L('pBull')}`,'val')}</div>
+ ${card('FDA 승인 시나리오','12월 본신청 → 27.1H 승인 이벤트를 확인하며 분할 접근',`<div class="tw"><table><thead><tr><th>판단</th><th>조건</th><th class="n">목표 시총</th></tr></thead><tbody>
+ <tr><td class="down"><b>Sell</b></td><td>FDA 승인 27.2H 이후로 지연, 또는 가던트 본계약(27.7~8월)에서 로열티 25% 하회</td><td class="n">미국만 Bear 2,379억(${L('pUsBear')})</td></tr>
+ <tr><td><b>Hold</b></td><td>승인은 되지만 보험코드 등재·채택 지연으로 28년 미국 매출 3천만불 미달, 일본 G-NIPT 인가 지연</td><td class="n">-</td></tr>
+ <tr><td class="up"><b>Buy</b></td><td>승인 + 로열티 25~30% 선수취 구조 유지 + 일본 G-NIPT 27년 100억 가시화</td><td class="n">Base 4,379억(${L('pBase')})<br>~ Bull 7,189억(${L('pBull')})</td></tr></tbody></table></div>`)}
+ <div class="two">${card('FDA가 늦어져도 Sell인 이유','Base 가치 구성 (억원)',`<div class="ch-box" style="height:150px"><canvas id="cMix"></canvas></div>
+ <ul class="def"><li>Base 가치의 60% 이상이 미국: 로열티 53% + 랩텍 지분법 9%</li><li>미국만 Bear(30년 $30M)로 바꾸면 미국 가치 2,716억 → 716억, 목표 시총 2,379억 → 지금 대비 ${L('pUsBear')}로 여력이 거의 사라짐</li><li>Bear 전체(일본 G-NIPT 지연, 국내 +5%·OPM 8%)는 1,412억(${L('pBear')})</li><li class="muted">국내·일본은 4,379억에서 미국 몫과 순현금 431억을 뺀 값(1,232억)</li></ul>`)}
+ ${card('아직 넣지 않은 상방: 채택률','미국 매출 = 고위험군 × 채택률 × 건당 단가 · 국내·일본·순현금은 Base 그대로',`<div class="fin-in">
+ <label>채택률(%)<input type="number" id="aR" value="5" step="0.5"></label>
+ <label>건당 단가($)<input type="number" id="aP" value="1000" step="100"></label>
+ <label>고위험군(만 명)<input type="number" id="aN" value="200" step="50"></label></div>
+ <div id="aOut"></div>
+ <div class="ch-box" style="margin-top:8px"><canvas id="cAdopt"></canvas></div>
+ <p class="cap" style="margin-top:6px">회사는 28년 채택률 1.5%($30M) 가정, Base 30E $1억 = 5%, Bull $1.6억 = 8%. 가던트 쉴드 채택률은 25~30% → 거기까지 바라보면 지금 안 살 이유가 없는 업사이드. 고위험군은 27~28년 300~400만 명 전망도 있음. 가던트 제안 단가는 $1,200.</p>`)}</div>
  </section>`;
  /* 밸류 */
- H+=`<section class="page" id="val"><div class="page-head"><h1>밸류에이션</h1><p>EV/매출 방식. 숫자를 바꾸면 바로 계산됩니다</p></div>
- <div class="kpis">${kpi('지금 EV',L('ev'),L('evSub'),'val')}${kpi('EV/최근 4분기 매출',L('evTtm'),'LTM P/S 7배(삼성, 11/2)','val')}${kpi('PER 2026E',L('per'),'키움 EPS 258원','val')}${kpi('PBR',L('pbr'),'BPS 3,377원','val')}</div>
- ${card('시나리오','2027E 매출 410억(2026E 347억 × 1.18, 회사 "15~20% 성장")',`<div class="ch-box"><canvas id="cV"></canvas></div><div class="tw"><table><thead><tr><th>시나리오</th><th>가정</th><th class="n">시총(주가)</th><th class="n">시총 애드</th></tr></thead><tbody>
- <tr><td class="down"><b>Bear</b></td><td>국내 성장 둔화. 2026E 매출 347억 × EV/매출 2.5배 + 순현금 430억 (상장 이후 저점 부근)</td><td class="n">1,300억(5,500원)</td><td class="n">${L('bear')}</td></tr>
- <tr><td><b>Base</b></td><td>미국 0원. 2027E 410억 × 4.0배(11/24 때 배수를 그대로 둠, 지금 시총은 {{sMult}}) + 430억</td><td class="n">2,070억(8,800원)</td><td class="n">${L('base')}</td></tr>
- <tr><td><b>적정</b></td><td>Base + 미국 지금 단계(성공확률 20%) 440억</td><td class="n">2,510억(10,600원)</td><td class="n">${L('fair')}</td></tr>
- <tr><td class="up"><b>Bull</b></td><td>BDD 지정·가던트 계약으로 미국 가시화. 410억 × 6.0배(삼성 LTM 7배 아래) + 430억</td><td class="n">2,890억(12,200원)</td><td class="n">${L('bull')}</td></tr></tbody></table></div><p class="cap" style="margin-top:8px">참고: 신한(11/27, Not Rated) 2027F 매출 472억에 같은 4.0배를 주면 2,320억. 위 시나리오는 410억 그대로.</p>`)}
- ${card('직접 계산','',`<div class="fin-in">
- <label>2027E 매출(억)<input type="number" id="vR" value="410"></label>
- <label>EV/매출(배)<input type="number" id="vM" value="4" step="0.5"></label>
- <label>순현금(억)<input type="number" id="vC" value="430"></label>
- <label>미국 옵션 가치(억)<input type="number" id="vU" value="0" step="100"></label></div>
- <div>적정 시총 <span class="big" id="vOut"></span> <span id="vUp"></span></div>
- <p class="cap" style="margin-top:6px">미국 옵션 예: 2030 GC랩텍 매출 $1억(약 1,400억) × 지분 31% × 순이익률 30% × PER 20배 ÷ 현재가치 할인 → 회사 숫자를 그대로 믿을 때 수백억~1천억대. 가정이 많아 Base에는 넣지 않음.</p>`)}
+ const scRow=(c,n,us,jp,kr,v)=>`<tr><td class="${c}"><b>${n}</b></td><td class="d">${us}</td><td class="d">${jp}</td><td class="d">${kr}</td><td class="n"><b>${nf(v)}억</b><br><span class="muted">${nf(v*1e4/SH)}원</span></td><td class="n" data-gap="${v}"></td></tr>`;
+ H+=`<section class="page" id="val"><div class="page-head"><h1>밸류에이션</h1><p>30E SOTP → 연 15%·3년 할인(÷1.52)해 27E 목표 시총 · 내 메모(12/1 NH 콥데이)</p></div>
+ <div class="kpis">${kpi('지금 EV',L('ev'),L('evSub'),'val')}${kpi('PER 2026E',L('per'),'순이익 36억(내 추정)','fin')}${kpi('PER 2027E',L('per27'),'순이익 75억(내 추정)','fin')}${kpi('PBR',L('pbr'),'BPS 3,377원','val')}</div>
+ ${card('시나리오 (목표 시총)','공통: 로열티 25%(5천만$ 이상 30%) · 로열티 영업이익률 70% · 미국 사업 OPM 45% · 랩텍:가던트 6:4 · 랩텍 지분 31% · 법인세 20%',`<div class="ch-box"><canvas id="cV"></canvas></div><div class="tw"><table><thead><tr><th>시나리오</th><th>미국 매출 28/29/30E</th><th>일본 매출 28/29/30E</th><th>국내 본업</th><th class="n">목표 시총</th><th class="n">지금 대비</th></tr></thead><tbody>
+ ${scRow('down','Bear','$5 / 15 / 30M (FDA 지연·채택 부진)','40 / 60 / 80억 (G-NIPT 인가 지연)','연 +5%, OPM 8%',SCN.bear)}
+ ${scRow('down','미국만 Bear','$5 / 15 / 30M','Base','Base',SCN.usBear)}
+ ${scRow('','Base','$30 / 55 / 100M (회사 계획)','200 / 300 / 400억','연 +12%, OPM 12%',SCN.base)}
+ ${scRow('up','Bull','$45 / 95 / 160M (채택률·단가 상향)','300 / 500 / 800억 (회사 800억 달성)','연 +18%, OPM 15%',SCN.bull)}</tbody></table></div>
+ <p class="cap" style="margin-top:8px">미국 몫 = 30E 지놈 귀속 이익(로열티 영업이익 + 지분법) × 12배 ÷ 1.52 → Bear·Base·Bull 716억·2,716억·4,345억. 국내·일본은 목표 시총에서 미국 몫과 순현금을 뺀 값. 참고: 가던트 쉴드 출시기 EV/매출 13배를 미국 귀속 매출에 쓰면 Base 7,365억(노션 초안)이지만, 직판 구조의 매출 배수라 로열티·지분 구조엔 상단 성격이어서 이익 배수로 낮춤.</p>`)}
+ <div class="two">${card('Base 4,379억 구성','',`<table class="vs"><tbody>${(()=>{const b=usv(100);return [['미국 로열티',b.rop*MULT/DISC],['랩텍 지분법',b.eq*MULT/DISC],['국내·일본',DJ.base],['순현금',NETCASH]].map(([l,v])=>`<tr><td>${l}</td><td class="n">${nf(v)}억 (${nf(v/SCN.base*100)}%)</td></tr>`).join('')})()}</tbody></table>`)}
+ ${card('직접 계산','미국 귀속 이익 × 배수 ÷ 할인 + 국내·일본 + 순현금',`<div class="seg" style="margin-bottom:8px"><button data-sc="bear">Bear</button><button data-sc="base" class="on">Base</button><button data-sc="bull">Bull</button></div><div class="fin-in">
+ <label>30E 미국 매출($M)<input type="number" id="vU" value="100" step="10"></label>
+ <label>이익 배수(배)<input type="number" id="vM" value="12" step="1"></label>
+ <label>할인(÷)<input type="number" id="vD" value="1.52" step="0.05"></label>
+ <label>국내·일본 가치(억)<input type="number" id="vC" value="1232" step="100"></label>
+ <label>순현금(억)<input type="number" id="vK" value="431" step="10"></label></div>
+ <div>목표 시총 <span class="big" id="vOut"></span></div><div id="vUp"></div>`)}</div>
  ${card('국내 유전체 비교','시총·PBR·PER는 현재가 기준, 쓰리빌리언은 GVA가 메자닌 약 50억 보유',`<table class="vs"><thead><tr><th></th><th class="n">지씨지놈</th><th class="n">쓰리빌리언</th></tr></thead><tbody>
  <tr><td>시총</td><td class="n">${L('mc')}</td><td class="n">${L('tbMc')}</td></tr><tr><td>PBR</td><td class="n">${L('pbr1')}</td><td class="n">${L('tbPbr')}</td></tr><tr><td>PER</td><td class="n">${L('per26')}</td><td class="n">${L('tbPer')}</td></tr><tr><td>영업이익</td><td class="n">흑자(최근 4분기 ${nf(ttmOp)}억)</td><td class="n">미미</td></tr><tr><td>GVA 보유</td><td class="n">없음</td><td class="n">CB 25억 + 전환우선주 25억(전환가 12,501원)</td></tr></tbody></table>`)}
  </section>`;
@@ -258,47 +271,51 @@ function build(){
  ${card('상대 수익률 (상장일 = 100)','(상관계수는 11/24 계산) 쓰리빌리언과 상관계수 0.39, 펌텍과 0.27. 펌텍이 3% 넘게 빠진 55일 동안 지씨지놈 평균 -1.6%',`<div class="ch-box"><canvas id="cR"></canvas></div>`)}
  </section>`;
  /* 피칭 */
- H+=`<section class="page" id="pitch"><div class="page-head"><h1>5분 피칭</h1><p>탑다운 → 바텀업 → 꿈의 결말 → GVA · 금액은 시총 기준 · 1분 약 300자</p></div>
+ H+=`<section class="page" id="pitch"><div class="page-head"><h1>5분 피칭</h1><p>결론 → 탑다운 → 본업 → 미국 근거·구조 → 시나리오 → 리스크 · 금액은 시총 기준 · 1분 약 300자</p></div>
  <div class="note" data-live="band" hidden></div>
- ${card('연결 멘트 (펌텍 → 지씨지놈, 20초)','',`<div class="script"><p>펌텍이 시장이 인정하기 시작한 성장을 합리적인 가격에 사는 아이디어라면, 두 번째는 국내에서 이미 돈을 버는 본업이 아래를 받치고, 아직 값이 덜 매겨진 미국을 얹는 아이디어입니다. 하나는 K뷰티 소비, 하나는 진단 의료라 상장 이후 상관계수는 0.27이고, 펌텍이 3% 넘게 빠진 날 두 번째 종목은 평균 1.6% 빠졌습니다. 두 번째는 지씨지놈입니다.</p></div>`)}
+ ${card('연결 멘트 (펌텍 → 지씨지놈, 20초)','',`<div class="script"><p>펌텍이 시장이 인정하기 시작한 성장을 합리적인 가격에 사는 아이디어라면, 두 번째는 날짜가 정해진 이벤트에 걸린 아이디어입니다. 하나는 K뷰티 소비, 하나는 진단 의료라 상장 이후 상관계수는 0.27이고, 펌텍이 3% 넘게 빠진 날 두 번째 종목은 평균 1.6% 빠졌습니다. 두 번째는 지씨지놈입니다.</p></div>`)}
  ${card('스크립트','',`<div class="script">
- <p><span class="tg">[0:00 결론]</span>지씨지놈, 분할 매수 의견입니다. 지금 시총은 {{sMc}}이고 이 중 430억이 순현금입니다. 국내 본업과 순현금만 보면 2,070억이라 지금은 그보다 {{sMcBase}}입니다. 여기에 미국 췌장암 검사의 지금 단계 가치 440억을 더한 적정 시총은 2,510억으로, 지금보다 {{sFair}}입니다. 11월 27일 하루 26% 오른 뒤라 지금은 절반만 담고, 나머지는 2,070억 부근이나 미국 데이터 확인 뒤에 사겠습니다. 데이터와 혁신의료기기 지정까지 확인되면 국내 몫 위에 660~880억, 가던트 본계약이면 1,210억이 붙습니다. 하방은 국내 성장이 꺾일 때 1,300억, 지금보다 {{sBear}}입니다.</p>
- <p><span class="tg">[0:40 탑다운: 현실성 있는 꿈인가]</span>바이오는 꿈을 파는 곳이고, 중요한 건 그 꿈이 현실성 있느냐입니다. 미국에서 가던트는 대장암 혈액검사 쉴드로 올해 28만 건, 3천억원이 넘는 매출을 냅니다. 피로 암을 걸러 보험을 받고 돈을 버는 모델은 이미 증명됐습니다. 그런데 췌장암은 조기 발견이 생존을 가르는데도 표준 혈액 선별검사가 없습니다. 시장이 지금 만들어지는 단계입니다.</p>
- <p><span class="tg">[1:20 바텀업 1: 본업이 아래를 받칩니다]</span>지씨지놈은 녹십자 계열 유전체 검사 회사로 작년 흑자로 돌아섰습니다. 산전 검사 G-NIPT는 3분기 47%, 다중암 조기진단 아이캔서치는 2.5배 늘었고 영업이익률은 9.5%로 올라왔습니다. 3분기 매출이 1%만 는 건 일부 검사 재출시가 밀려 10억원이 4분기로 넘어갔기 때문입니다. 같은 검사가 일본에선 국내의 3~4배, 미국에선 5~6배 가격입니다.</p>
- <p><span class="tg">[2:10 바텀업 2: 꿈의 근거]</span>미국에 낼 췌장암 검사는 1·2기 민감도가 87.5%입니다. 가던트 자체 다중암 검사의 췌장암 민감도는 68% 수준이라, 가던트 입장에선 몇 년 들여 새로 만드는 것보다 지씨지놈 기술을 자기 판매망에 얹는 게 빠릅니다. 실제로 두 회사는 MOU를 맺고 유통 방식을 논의 중입니다. 회사 목표인 2030년 미국 1억 달러는 건당 1,500달러면 연 6.7만 건으로, 쉴드 물량의 4분의 1입니다.</p>
- <p><span class="tg">[3:00 결말: 시총 애드]</span>꿈이 이뤄지면 결말이 큽니다. 1억 달러 매출에 매출의 5배만 줘도 미국 사업가치는 7천억원입니다. 연말에 결정되는 미국 관계사 GC랩텍 연결 편입으로 절반 이상을 가져오면, 할인해도 국내 몫에 2,200억이 더해져 4천억대가 됩니다. 췌장암 다음 간암·폐암까지 미국에 내면 1조원대 애드도 열립니다. 다만 단계별로 확인하며 사겠습니다. 첫 관문은 미국 1,500명 검증에서 특이도를 98%로 올려도 초기암 민감도가 90% 가까이 유지되느냐입니다.</p>
- <p><span class="tg">[3:50 GVA 관점과 리스크]</span>GVA는 같은 유전체 업종 쓰리빌리언을 전환사채로 담았습니다. 지씨지놈은 흑자와 순현금이 아래를 받치고 미국이 위를 여는, 주식으로 사는 메자닌 구조입니다. 다만 주가가 먼저 올라 아래쪽 여유는 줄었습니다. 리스크는 두 가지입니다. 연결 편입이 안 되면 미국 몫이 35%로 줄고, 특이도가 기준에 못 미치면 가던트 계약도 흔들립니다. 국내 검사 성장이 두 분기 연속 10% 아래로 내려가거나 미국 특이도가 95%에 머물면 비중을 줄이겠습니다. 하루 거래대금이 평소 20억대라 30억은 2주 안에 담을 수 있습니다.</p></div>`)}
- ${card('외울 숫자 (말하는 순서대로)','',`<ul class="def"><li>시총 {{sMc}} · 순현금 430억 · Base 2,070억 · 적정 2,510억({{sFairPct}}) · Bull 2,890억 · Bear 1,300억({{sBearPct}})</li><li>매수: 지금 절반 · 나머지는 2,070억(약 8,750원) 부근 또는 미국 데이터 확인 뒤</li><li>미국 애드(국내 몫 위): 지금 +440억 → 데이터·BDD +660~880억 → 가던트 본계약 +1,210억 → 연결 편입 +2,200억 → 다중암 +1조원대</li><li>쉴드 28만 건 · $218~230M / 췌장암 표준 혈액검사 없음</li><li>G-NIPT +47% · 아이캔서치 2.5배 · OPM 9.5% · 재출시 지연 10억</li><li>PancSight 1·2기 87.5% vs 가던트 MCD 췌장 68% · $1억 = 6.7만 건 × $1,500</li><li>킬: 국내 성장 2분기 연속 10% 미만 · 미국 특이도 95% 정체 · 연결 편입 무산</li></ul>`)}
+ <p><span class="tg">[0:00 결론]</span>지씨지놈은 12월 미국 췌장암 검사 PancSight의 FDA 본신청과 내년 상반기 승인 일정에 따라 주가가 움직일 종목입니다. 지금 시총 {{sMc}}에서 승인과 가던트 본계약, 일본 G-NIPT가 같이 가면 Base 4,379억({{pBase}}), Bull 7,189억({{pBull}})입니다. 반대로 승인이 하반기 이후로 밀리면 목표 시총은 2,379억({{pUsBear}})으로 내려가 여력이 거의 사라집니다. 그래서 FDA 일정이 곧 매매 기준입니다.</p>
+ <p><span class="tg">[0:40 탑다운: 현실성 있는 꿈인가]</span>미국에서 가던트는 대장암 혈액검사 쉴드를 24년 9월에 내놓고, 500만 달러에서 올해 2억 달러 넘게 키웠습니다. 피로 암을 걸러 보험을 받고 돈을 버는 모델은 이미 증명됐습니다. 그런데 췌장암은 4기가 돼서야 증상이 나타나는데도 내시경 같은 대체 선별 수단이 없습니다. 고위험군은 약 200만 명이고, GLP-1 복용이 늘면서 췌장염 환자도 늘고 있습니다.</p>
+ <p><span class="tg">[1:20 바텀업 1: 본업은 둔화, 이익은 증가]</span>본업은 둔화됐습니다. 3분기 누적 매출은 5% 늘었고 검진은 8% 줄었습니다. 산과·검진 30~40% 성장은 작년 얘기이고, 올해는 아이캔서치와 G-NIPT 물량에 기대고 있습니다. 그래도 원가의 70~80%가 고정비라 올해 영업이익은 32억으로 150% 넘게 늘고, 4분기 매출이 120~130억이면 분기 영업이익률 13%대가 가능합니다. 순현금 431억과 6분기 연속 흑자가 아래를 받칩니다.</p>
+ <p><span class="tg">[2:10 바텀업 2: 승인 근거와 돈 버는 구조]</span>지난주 FDA 사전검토에서 문제없다는 회신을 받았습니다. 10월 컷오프 성능은 민감도 93.7%, 특이도 95.4%, 1·2기 87.5%로 메디케어 급여 기준 74%/90%는 물론, 7월에 승인된 프리놈 81.1%/90.4%보다 높습니다. 구조도 좋습니다. 미국 매출의 25%, 5천만 달러를 넘으면 30%를 지씨지놈이 로열티로 먼저 가져가고, 나머지를 GC랩텍과 가던트가 6:4로 나눈 뒤 랩텍 지분 31%만큼 지분법이익이 더해집니다. 매출 1억 달러면 매출 기준으로는 30%지만 이익 기준으로는 약 60%가 지씨지놈 몫입니다. 비용이 거의 없는 로열티라 미국 매출이 곧바로 이익이 됩니다.</p>
+ <p><span class="tg">[3:00 시나리오]</span>판단은 세 갈래입니다. 승인이 내년 하반기 이후로 밀리거나 7~8월 가던트 본계약에서 로열티가 25% 아래로 정해지면 팝니다. Base 가치의 60% 이상이 미국, 로열티 53%와 지분법 9%이기 때문입니다. 승인은 됐는데 보험코드 등재와 채택이 늦어 28년 미국 매출이 3천만 달러에 못 미치거나 일본 인가가 늦으면 보유합니다. 승인에 로열티 구조가 유지되고 일본 G-NIPT 100억이 보이면 Base에서 Bull까지 봅니다. 아직 넣지 않은 상방은 채택률입니다. 회사는 고위험군의 1.5%를 가정하는데 가던트 쉴드는 25~30%입니다. 5%면 1억 달러입니다.</p>
+ <p><span class="tg">[3:50 GVA 관점과 리스크]</span>GVA는 같은 유전체 업종 쓰리빌리언을 전환사채로 담았습니다. 지씨지놈은 순현금과 흑자 본업이 아래를 받치는 주식이지만, 가치의 무게가 미국 한 곳에 쏠려 있다는 점은 분명히 하겠습니다. 리스크는 네 가지입니다. FDA 추가 자료 요구로 인한 승인 지연, 가던트 본계약의 수익 배분, 메디케어 코드 등재가 늦어 생기는 28년 미국 매출 공백, 그리고 4분기 매출이 120~130억에 못 미쳐 올해 가이던스를 밑도는 경우입니다. 하루 거래대금이 평소 20억대라, 12월 본신청과 내년 승인을 확인하며 나눠 담겠습니다.</p></div>`)}
+ ${card('외울 숫자 (말하는 순서대로)','',`<ul class="def"><li>시총 {{sMc}} · 순현금 431억 · Base 4,379억({{pBase}}) · Bull 7,189억({{pBull}}) · 미국만 Bear 2,379억({{pUsBear}}) · Bear 1,412억({{pBear}})</li><li>내 추정: 26E 372억·32억 → 27E 500억·70억 → 28E 744억·186억</li><li>PancSight 93.7% / 95.4% / 1·2기 87.5% vs 메디케어 74/90 · 프리놈 81.1/90.4</li><li>배분: 로열티 25%(5천만$ 이상 30%) 선수취 → 나머지 랩텍:가던트 6:4 → 랩텍 31% 지분법 · 1억$면 매출 30%·이익 60%</li><li>일정: 26.12 본신청 → 27.1 G-NIPT 일본 인가 신청 → 27.1H 승인 → 27.7~8 가던트 본계약 → 27.2H 메디케어 → 28.1H 판매 $30M</li><li>Sell: 승인 27.2H 이후·로열티 25% 하회 / Hold: 28년 $30M 미달·일본 지연 / Buy: 승인 + 로열티 유지 + 일본 100억</li><li>채택률: 회사 1.5% · Base 5% · 가던트 쉴드 25~30%</li></ul>`)}
  </section>`;
  /* 질의 */
  const QA=[
- ['시총 애드를 어떻게 계산했나?','기준선은 국내 본업과 순현금입니다. 2027E 매출 410억에 EV/매출 4배(11월 24일 때 배수를 그대로 둠)를 주고 순현금 430억을 더하면 2,070억입니다. 미국은 2030년 매출 1억 달러 × 매출 5배 = 사업가치 7천억원을 연 15%로 할인하고(약 4천억), 지씨지놈 귀속 비율과 단계별 성공확률을 곱해 국내 몫 위에 더했습니다. 지금 단계(20%)가 440억이라 적정 시총은 2,510억입니다.'],
- ['국내 몫보다 비싼데 왜 사나?','지금 시총 {{sMc}}은 국내 몫 2,070억보다 {{sMcBase}}입니다. 시장이 미국에 매긴 값이 {{sUsIn}} 정도라는 뜻이고, 제가 보는 지금 단계 가치 440억보다 작으면 살 이유가 남습니다. 다만 여유가 크지 않아 절반만 담고 나머지는 눌리거나 데이터가 확인될 때 삽니다.'],
- ['11월 27일에 26% 올랐는데 이유는?','그날 회사 공시는 없었고, 보도는 PancSight 미국 진출 기대를 이유로 들었습니다. 같은 날 신한이 4분기 매출 125억, 2027년 472억 전망을 냈습니다(Not Rated). 신한의 2027년 숫자에 같은 4배를 주면 2,320억입니다. 저는 410억을 그대로 두었고, 4분기 매출이 125억에 가깝게 나오면 올리겠습니다.'],
- ['미국 매출이 지씨지놈에 얼마나 들어오나?','북미 권리는 2023년 관계사 GC랩텍에 독점 라이선스돼 있어, 지금 구조로는 로열티와 지분법(24.1% → 내년 31%)만 들어옵니다. 회사 목표대로 가도 로열티 8% 가정 시 연 67억이고, 이 경우 시총 애드는 +160~600억에 그칩니다. 그래서 연말 GC랩텍 연결 편입 결정이 가장 중요한 변수이고, 편입되면 귀속이 55% 수준으로 올라가 애드가 +2,200억이 됩니다.'],
- ['1~2조원 꿈은 근거가 있나?','가던트 쉴드는 대장암 혈액검사 하나로 올해 매출 2.2억 달러를 내고, 여기에 매출의 10~20배를 주면 3.1~6.3조원입니다. 췌장암 1억 달러에 매출 5배만 줘도 사업가치 7천억, 10배면 1.4조입니다. 다만 이 숫자는 미국 사업 100% 기준이라, 지씨지놈 시총에는 귀속 비율과 성공확률을 곱해 현재가치 +2,200~4,400억으로 봅니다.'],
- ['단계별 성공확률은 어떻게 정했나?','제 판단입니다. 지금 20%에서 미국 1,500명 결과가 좋으면 30%, BDD 지정 40%, 가던트 본계약 55%, LDT 출시·급여 75%, 매출 3천만 달러 90%로 올렸습니다. 관문마다 시총이 +440억에서 +1,980억까지 단계적으로 붙는다는 걸 보여주려는 틀이고, 각 관문의 확인 숫자를 같이 적어 두었습니다.'],
- ['FDA를 통과할 근거는?','BDD와 판매 허가를 나눠 봅니다. BDD는 생명을 위협하는 질환이고 승인된 췌장암 혈액 선별검사가 없어 요건이 맞습니다. 같은 방식의 Gene Solutions, Natera도 올해 지정받았습니다. 실제 판매 허가는 프리놈처럼 수만 명 전향 임상이 필요해 27년은 어렵다고 보고, 그래서 Base 시총에는 미국을 0으로 넣었습니다.'],
- ['미국 검증에서 성능이 떨어지면?','그레일은 전향적 연구에서 민감도가 최대 40% 떨어졌습니다. 첫 관문은 미국 1,500명 검증에서 특이도를 98%로 올려도 1·2기 민감도가 80% 후반~90%로 유지되느냐입니다. 지금 공개된 특이도는 95.4%입니다. 여기서 막히면 미국 애드는 0으로 돌아가지만, 시총 하방은 국내 본업과 순현금으로 봅니다.'],
- ['하방은 얼마인가?','국내 성장이 꺾여 EV/매출이 2.5배로 내려가면 2026E 매출 347억 기준 시총 1,300억, 지금보다 {{sBear}}({{sBearPct}})입니다. 상장 이후 저점 부근이고, 이 중 430억이 순현금입니다. 그 전에 급등 전 가격(11/26 8,080원, 1,910억)까지의 되돌림도 열어 둡니다.'],
+ ['목표 시총은 어떻게 계산했나?','30E 기준 부문별 합산입니다. 미국은 지씨지놈 귀속 이익(로열티 영업이익 + 랩텍 지분법이익)에 이익 배수 12배를 주고, 국내·일본 가치와 순현금 431억을 더한 뒤 연 15%로 3년 할인했습니다(÷1.52). Base는 30년 미국 1억 달러, 일본 400억, 국내 연 12% 성장·OPM 12%로 4,379억입니다. 가던트 쉴드 출시기 EV/매출 13배를 쓰면 7천억대가 나오지만, 직판 회사의 매출 배수를 로열티·지분 구조에 쓰는 건 과하다고 보고 이익 배수로 낮췄습니다.'],
+ ['FDA가 늦어지면 왜 바로 Sell인가?','Base 가치의 60% 이상이 미국이기 때문입니다. 로열티가 53%, 랩텍 지분법이 9%입니다. 승인이 27년 하반기 이후로 밀려 미국을 Bear(30년 3천만 달러)로 바꾸면 미국 가치가 2,716억에서 716억으로 줄어 목표 시총이 2,379억, 지금 대비 {{pUsBear}}가 됩니다. Base 대비 여력 {{pBase}}가 거의 사라지는 셈입니다.'],
+ ['하방은 얼마인가?','전체 Bear는 1,412억으로 지금 대비 {{pBear}}입니다. 미국 30년 3천만 달러(FDA 지연·채택 부진), 일본 80억(G-NIPT 인가 지연), 국내 연 5% 성장·OPM 8%를 가정했습니다. 이 중 431억이 순현금입니다.'],
+ ['FDA 승인 근거는?','지난주 FDA 사전검토에서 "문제없음, 문서화해 제출"이라는 회신을 받았고 12월 본신청입니다. 10월 컷오프 성능은 민감도 93.7%, 특이도 95.4%, 1·2기 87.5%로 메디케어 급여 기준 74%/90%와 7월 승인된 프리놈 81.1%/90.4%보다 높습니다. 대체 검사가 없는 췌장암이라 경쟁 제품도 없습니다. 다만 FDA가 승인 전 발표 자제를 요청해 공시가 없고 회사 설명 기준이라, 추가 자료 요구로 늦어지는 것이 첫 번째 리스크입니다.'],
+ ['미국 매출이 지씨지놈에 얼마나 들어오나?','미국 매출의 25%, 5천만 달러를 넘으면 30%를 지씨지놈이 로열티로 먼저 가져갑니다. 나머지를 GC랩텍과 가던트가 6:4로 나누고, 랩텍 지분 31%(CB 전환 후)만큼 지분법이익이 더해집니다. 30년 1억 달러면 로열티 매출 420억, 로열티 영업이익 294억에 지분법 50억을 더해 344억으로, 미국 사업 이익 630억의 55%입니다(회사 설명 약 60%). 26년 영업이익 32억의 11배입니다.'],
+ ['가던트 본계약에서 로열티가 깎이면?','본계약은 27년 7~8월이고 수익 배분은 아직 확정이 아닙니다. 로열티가 25% 아래로 정해지면 Sell 조건입니다. 1억 달러 구간 로열티가 30%에서 25%로 5%p만 내려가도 미국 가치가 약 330억 줄어듭니다.'],
+ ['채택률 상방은 얼마나 되나?','미국 매출은 고위험군 200만 명 × 채택률 × 건당 1,000달러입니다. 회사는 28년 채택률 1.5%(3천만 달러)를 가정하고, Base 30년 1억 달러는 채택률 5%와 같습니다. 가던트 쉴드 채택률은 25~30%입니다. 국내·일본은 Base 그대로 두고 채택률만 10%로 올리면 목표 시총 약 7,100억, 30%면 약 1.8조원입니다. 아직 숫자에 넣지 않은 상방입니다.'],
+ ['가던트가 왜 남의 췌장암 검사를 팔아주나?','가던트 자체 다중암 검사의 췌장암 민감도는 약 68%이고, 직접 경쟁사 ClearNote는 가던트와 미국에서 경쟁하는 회사라 기술을 넘길 이유가 없습니다. 지씨지놈은 미국 판매망이 없고 국내에서 Guardant360을 팔아 온 관계가 있습니다. 가던트가 먼저 유통을 제안했고, OEM으로 가던트 이름으로 납품하며 췌장암은 가던트 독점입니다. 가던트가 수년간 췌장암을 자체 개발·판매하지 않는 조항도 준비 중이고, 건당 약 1,200달러를 제안받았습니다.'],
+ ['11월 27일에 26% 올랐는데 이유는?','그날 회사 공시는 없었고, 보도는 PancSight 미국 진출 기대를 이유로 들었습니다. 같은 날 신한이 27년 매출 472억(Not Rated)을 냈고, 저는 12월 1일 콥데이 뒤 27년 매출 500억·영업이익 70억으로 봅니다. FDA 기대가 일부 선반영됐지만, Base 대비 여력이 Bear 대비 하방보다 커서 이벤트를 확인하며 나눠 담는 쪽입니다.'],
+ ['본업이 둔화됐는데 괜찮나?','3분기 누적 매출은 5% 늘었고 검진은 8% 줄었습니다. 산과·검진 30~40% 성장은 25년 얘기고, 26년 성장은 사실상 아이캔서치·G-NIPT 물량에 기대는 상황입니다. 그래도 고정비가 70~80%라 26년 영업이익은 32억으로 150% 넘게 늘고, 4분기 매출이 120~130억이면 분기 영업이익률 13%대가 가능합니다. 4분기가 여기에 못 미치면 26년 가이던스(360~370억)를 밑돌 수 있습니다.'],
  ['3분기 매출이 1%밖에 안 늘었는데?','리스크스크린·지놈헬스 재출시가 7월에서 9월로 밀려 약 10억이 4분기로 넘어갔습니다. 핵심 검사는 G-NIPT +47%, 아이캔서치 +147%로 늘었고 영업이익률은 9.5%로 올랐습니다.'],
  ['아이캔서치 건수가 2배인데 매출은 왜 덜 늘었나?','검진 매출에는 다른 검사도 있고, 5년 전 출시한 검사 업그레이드로 일부를 중단했습니다. 아이캔서치 상반기 매출은 약 13억이고, 없었다면 검진 매출이 20~30% 줄었을 거라고 회사가 설명했습니다.'],
- ['순이익이 영업이익보다 큰 이유는?','IPO 자금 400억을 아직 쓰지 않아 이자수익이 나고 금융손익이 개선됐습니다. 그래서 순이익 기준 PER보다 EV/매출로 시총을 봅니다.'],
- ['가던트가 왜 남의 췌장암 검사를 팔아주나?','가던트 자체 다중암 검사의 췌장암 민감도는 약 68%이고, 직접 경쟁사 ClearNote는 가던트와 미국에서 경쟁하는 회사라 기술을 넘길 이유가 없습니다. 지씨지놈은 미국 판매망이 없고 국내에서 Guardant360을 팔아 온 관계가 있습니다. 다만 아직 MOU 단계라, 본계약이 나오면 시총 애드가 +880억에서 +1,210억으로 한 단계 올라간다고 봅니다.'],
- ['왜 쓰리빌리언이 아니라 지씨지놈인가?','시총은 지씨지놈 {{sMc}}, 쓰리빌리언 {{sTbMc}}인데, 지씨지놈은 매출이 3~4배이고 흑자입니다. PBR은 {{sPbr}} 대 {{sTbPbr}}입니다. GVA가 쓰리빌리언을 메자닌으로 담은 걸 보면, 주식으로 담을 수 있는 쪽은 지씨지놈이라고 봤습니다.'],
+ ['순이익이 영업이익보다 큰 이유는?','IPO 자금 400억을 아직 쓰지 않아 이자수익이 나고 금융손익이 개선됐습니다. 3분기 누적 순이익 18.5억 중 금융수익이 12.4억이라 이익의 질은 이자수익 의존이 큽니다.'],
+ ['3분기 순이익이 왜 2.6억으로 줄었나?','영업이익은 8.5억으로 10% 늘었습니다. 순이익이 1년 전 14.3억에서 2.6억으로 준 건 GC랩텍 전환사채 평가손실(약 3.4억)로 금융수익이 -1.5억이 됐기 때문입니다. 본업이 아니라 평가 손익이라 목표 시총은 영업·로열티 이익 기준으로 봅니다.'],
+ ['일본은 얼마나 되나?','일본 NIPT 단가는 100~120만원으로 한국의 3~4배이고, 물량까지 보면 시장이 한국의 10배 이상입니다. 27년 1월 후생성 인가 신청 → 1분기 말 인증 → 2분기부터 매출이고, 회사는 27년 100억, 2~3년 내 800억을 말합니다. Base는 30년 400억입니다. 다만 분기보고서상 지씨지놈이 일본 파트너에 판 금액은 9개월 0.3억이라, 원격 판독료 구조에서 지씨지놈 장부에 잡히는 몫을 확인해야 합니다.'],
+ ['GC랩텍이 자본잠식인데 지분법이 들어오나?','GC랩텍은 9개월 순이익 28억 흑자지만 자본이 -205억입니다. 지씨지놈 장부엔 아직 지분법 손익이 반영되지 않았고 인수가격배분(PPA)도 끝나지 않았습니다. 로열티는 매출에서 먼저 떼는 선수취라 랩텍 재무와 무관하지만, 지분법이익(Base 가치의 9%)은 랩텍 재무 정상화가 전제입니다. 회사 담당자는 연결 편입보다 지분법 유지를 선호한다고 했습니다.'],
  ['녹십자의료재단 의존도는?','9M26 매출의 83.8%(206.8억)가 녹십자의료재단입니다. 재단이 병·의원 검체를 받아 지씨지놈이 분석하는 계약(2019~) 구조라 영업망은 강점이지만, 계약 조건이 바뀌면 바로 실적에 영향이 갑니다.'],
- ['3분기 순이익이 왜 2.6억으로 줄었나?','영업이익은 8.5억으로 10% 늘었습니다. 순이익이 1년 전 14.3억에서 2.6억으로 준 건 GC랩텍 전환사채 평가손실(약 3.4억)로 금융수익이 -1.5억이 됐기 때문입니다. 본업이 아니라 평가 손익이라 시총 계산은 영업 기준 EV/매출로 합니다.'],
- ['일본 매출은 지씨지놈 실적인가?','분기보고서를 보면 지씨지놈이 일본 파트너 GC Lymphotec에 판 금액은 9개월 0.3억, 전체 수출은 4.7억입니다. 컨콜의 일본 2Q 5억·3Q 7억은 그룹 일본법인 매출로 보입니다. 그래서 일본은 Base 시총에 넣지 않았고, 지씨지놈 몫의 구조를 확인할 항목으로 둡니다.'],
- ['GC랩텍이 자본잠식인데 지분법이 들어오나?','GC랩텍은 9개월 순이익 28억 흑자지만 자본이 -205억입니다. 지씨지놈 장부엔 아직 지분법 손익이 반영되지 않았고 인수가격배분(PPA)도 끝나지 않았습니다. 그래서 로열티·지분법 애드는 GC랩텍 재무가 정상화된다는 전제가 붙고, 연결 편입 때도 이 부채를 함께 떠안는다는 점이 리스크입니다.'],
+ ['배당은?','26년 3월 주총에서 자본잉여금 200억을 이익잉여금으로 옮겼고 27년부터 배당을 시작할 예정입니다. 다만 그룹 정책이 배당성향 기준(코스닥 계열 15~20%)이라 시가배당률은 0.2~0.3% 수준으로 주가 영향은 제한적입니다.'],
  ['수급 이슈는?','분기보고서 기준 녹십자 19.60%, 녹십자홀딩스 9.54% 등 계열 29.3%이고 보호예수는 전량 해제됐습니다. 회사는 더 이상 수급 이슈가 없다고 했습니다.'],
+ ['왜 쓰리빌리언이 아니라 지씨지놈인가?','시총은 지씨지놈 {{sMc}}, 쓰리빌리언 {{sTbMc}}인데, 지씨지놈은 매출이 3~4배이고 흑자입니다. PBR은 {{sPbr}} 대 {{sTbPbr}}입니다. GVA가 쓰리빌리언을 메자닌으로 담은 걸 보면, 주식으로 담을 수 있는 쪽은 지씨지놈이라고 봤습니다.'],
  ['펌텍과 같이 들어도 되나?','상장 이후 상관계수 0.27입니다. 펌텍이 3% 넘게 빠진 55일 동안 지씨지놈은 평균 -1.6%였습니다. 하루 거래대금이 20일 평균 60억대지만 평소(중앙값)는 20억대라, 30억 비중은 2주 안에 담습니다.']];
  H+=`<section class="page" id="qa"><div class="page-head"><h1>예상 질의</h1><p>눌러서 답 보기</p></div><div class="note" data-live="band" hidden style="margin-bottom:12px"></div>${card('','',`<div class="qa">${QA.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`)}</section>`;
- H+=`<section class="page" id="src"><div class="page-head"><h1>출처와 확인할 것</h1></div>${card('출처','',`<ul class="def"><li>지씨지놈 컨콜 메모(2026.11.6, 노션)</li><li>키움증권 「지놈 아저씨 미국 간대요」(2026.11.20, Not Rated)</li><li>삼성증권 「내실을 다지면서 미국 진출 순항 중」(2026.11.2, Not Rated)</li><li>신한투자증권 「미국 액체생검 시장에 한 걸음 더」(2026.11.27, Not Rated)</li><li>주가: 장중 현재가는 네이버 시세(범스보드 수집, 약 1분 간격), 일봉은 네이버, 미국 피어 종가는 Yahoo(하루 2번)</li><li>GVA 쓰리빌리언 보유: DART 전환사채·유상증자 결정(2026.4.23)</li></ul>`)}
- ${card('면접 전 확인','',`<ul class="def"><li class="muted">확인 완료: 3Q26 순이익 2.6억(분기보고서) · 현금+단기금융상품 418억</li><li>일본 매출이 지씨지놈 몫인지(장부상 대 GC Lymphotec 매출 9M 0.3억)</li><li>GC랩텍 지분법 반영 시점·PPA, 자본잠식(-205억) 해소 방안</li><li>4Q26 매출이 신한 전망 125억에 가까운지(가까우면 2027E 410억 상향 검토)</li><li>GC랩텍 로열티율과 연결 편입 결정</li><li>순현금 430억은 회사 설명 기준(삼성: 1H26 현금성 자산 420억)</li></ul>`)}</section>`;
+ H+=`<section class="page" id="src"><div class="page-head"><h1>출처와 확인할 것</h1></div>${card('출처','',`<ul class="def"><li><b>내 메모: NH 콥데이 정리(2026.12.1, 노션)</b> — 의견·시나리오·목표 시총·2026E~2028E 추정의 기준. 작성 당시 시총 2,677억</li><li>지씨지놈 컨콜 메모(2026.11.6, 노션)</li><li>키움증권 「지놈 아저씨 미국 간대요」(2026.11.20, Not Rated)</li><li>삼성증권 「내실을 다지면서 미국 진출 순항 중」(2026.11.2, Not Rated)</li><li>신한투자증권 「미국 액체생검 시장에 한 걸음 더」(2026.11.27, Not Rated)</li><li>주가: 장중 현재가는 네이버 시세(범스보드 수집, 약 1분 간격), 일봉은 네이버, 미국 피어 종가는 Yahoo(하루 2번)</li><li>GVA 쓰리빌리언 보유: DART 전환사채·유상증자 결정(2026.4.23)</li></ul>`)}
+ ${card('면접 전 확인','',`<ul class="def"><li class="muted">확인 완료: 3Q26 순이익 2.6억(분기보고서) · 순현금 431억(10월말, 콥데이)</li><li>FDA 본신청(12월)이 보도로 확인되는지 — FDA 요청으로 공시·보도자료 자제 중</li><li>4Q26 매출이 120~130억에 닿는지(못 미치면 26년 가이던스 하회)</li><li>가던트 본계약(27.7~8월) 로열티 25% 유지 여부</li><li>일본 G-NIPT 인가 신청(27.1월)과 일본 매출 중 지씨지놈 장부에 잡히는 몫</li><li>GC랩텍 자본잠식(−205억)·PPA, 지분법 반영 시점</li><li>G-NIPT 건수 +35% vs 산과 매출 +10% — 건당 매출 하락 여부</li></ul>`)}</section>`;
  $('#main').innerHTML=H.replace(/\{\{(\w+)\}\}/g,(m,k)=>L(k));
  $('#foot').textContent='리서치 정리 · 투자 권유 아님 · 이미지 출처: 지씨지놈 IR';
  paint();
- ['vR','vM','vC','vU'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();['rU','rS','rR','rM','rE','rP'].forEach(id=>document.getElementById(id).addEventListener('input',rcalc));rcalc();
+ document.querySelectorAll('#val .fin-in input').forEach(e=>e.addEventListener('input',calc));calc();
+ document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const k=b.dataset.sc;document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b));$('#vU').value={bear:30,base:100,bull:160}[k];$('#vC').value=DJ[k];calc()});
+ document.querySelectorAll('#reg .fin-in input').forEach(e=>e.addEventListener('input',rcalc));rcalc();
+ document.querySelectorAll('#dream .fin-in input').forEach(e=>e.addEventListener('input',()=>{acalc();draw('dream')}));acalc();
  document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#rng button').forEach(x=>x.classList.toggle('on',x===b));drawPx(+b.dataset.r)});
 }
 
@@ -340,20 +357,19 @@ function paint(){
  const hi=vals.reduce((a,b)=>b[0]>a[0]?b:a), lo=vals.reduce((a,b)=>b[0]<a[0]?b:a);
  const dot=d=>d.replace(/-0?/g,'.');
  const px=nf(PX)+'원'+(chg==null?'':` <span class="${cls(chg)}">${chg>0?'+':''}${nf(chg,2)}%</span>`);
+ const P_=v=>`<span class="${cls(v-MC)}">${pc((v/MC-1)*100)}</span>`;
  const V={head:`${asof} ${px}`, mc:nf(MC)+'억', cashPct:`${asof} ${px}<br>순현금 ${NETCASH}억 = 시총의 ${nf(NETCASH/MC*100)}%`,
-  evS:nf(ev/347,1)+'배', ev:nf(ev)+'억', evSub:`시총 ${nf(MC)} − 순현금 ${NETCASH}`, evTtm:nf(ev/ttm,1)+'배',
-  per:nf(PX/258,1)+'배', pbr:nf(PX/3377,2)+'배', pbr1:nf(PX/3377,1)+'배', per26:nf(PX/258,0)+'배(26E)',
-  base:signed(SCN.base-MC), bull:signed(SCN.bull-MC), bear:signed(SCN.bear-MC),
+  evS:nf(ev/372,1)+'배', ev:nf(ev)+'억', evSub:`시총 ${nf(MC)} − 순현금 ${NETCASH}`, evTtm:nf(ev/ttm,1)+'배',
+  per:nf(MC/36,1)+'배', per27:nf(MC/75,1)+'배', pbr:nf(PX/3377,2)+'배', pbr1:nf(PX/3377,1)+'배', per26:nf(MC/36,0)+'배(26E)',
+  pBase:P_(SCN.base), pBull:P_(SCN.bull), pBear:P_(SCN.bear), pUsBear:P_(SCN.usBear),
   tbMc:'약 '+nf(tb.mc/1e8)+'억', tbPbr:nf(7.7*tr,1)+'배', tbPer:nf(131*tr)+'배',
   hilo:`종가 고점 ${nf(hi[0])}원(${dot(hi[1])}) · 저점 ${nf(lo[0])}원(${dot(lo[1])})`, peerAs, pxAs,
-  fair:signed(SCN.fair-MC),
-  sMc:r10(MC)+'억', sMcBase:gap(MC-SCN.base), sUsIn:r10(Math.max(MC-SCN.base,0))+'억', sFair:gap(SCN.fair-MC), sFairPct:pc((SCN.fair/MC-1)*100),
-  sBear:gap(SCN.bear-MC), sBearPct:pc((SCN.bear/MC-1)*100), sMult:`2027E 매출 기준 ${nf((MC-NETCASH)/410,1)}배`,
-  sUsSub:`국내 몫(2,070억)보다 ${gap(MC-SCN.base)}`, sTbMc:r10(tb.mc/1e8)+'억', sPbr:nf(PX/3377,1)+'배', sTbPbr:nf(7.7*tr,1)+'배',
+  sMc:r10(MC)+'억', sTbMc:r10(tb.mc/1e8)+'억', sPbr:nf(PX/3377,1)+'배', sTbPbr:nf(7.7*tr,1)+'배',
   sTbPx:nf(tb.px)+'원', sTbConv:nf(tb.px/12501*100)+'%',
-  band:`지금 시총 ${nf(MC)}억은 의견(절반 매수)이 전제한 구간 ${nf(SCN.base)}~${nf(SCN.fair)}억을 ${MC<SCN.base?'밑돕니다':'넘었습니다'}. 의견과 원고 문장을 다시 보세요.`};
+  band:MC>SCN.base?`지금 시총 ${nf(MC)}억이 Base 목표 4,379억을 넘었습니다. Base 기준 여력이 없어 판단과 원고를 다시 보세요.`:`지금 시총 ${nf(MC)}억이 Bear 목표 1,412억 아래입니다. 판단과 원고를 다시 보세요.`};
  document.querySelectorAll('[data-live]').forEach(e=>{const k=e.dataset.live;if(k in V&&e.innerHTML!==V[k])e.innerHTML=V[k]});
- document.querySelectorAll('[data-live="band"]').forEach(e=>e.hidden=MC>=SCN.base&&MC<=SCN.fair);
+ document.querySelectorAll('[data-live="band"]').forEach(e=>e.hidden=MC>=SCN.bear&&MC<=SCN.base);
+ document.querySelectorAll('[data-gap]').forEach(e=>{const h=P_(+e.dataset.gap);if(e.innerHTML!==h)e.innerHTML=h});
  $('#stamp').innerHTML=`${asof} ${px}`;
  const fx=1400, el=$('#peerBody');
  const pr=PEERS.map(p=>({...p,mcK:p.cur==='USD'?p.mc*fx/1e8:p.mc/1e8,revK:p.cur==='USD'?p.rev*fx/1e8:p.rev/1e8}));
@@ -367,17 +383,25 @@ function refresh(){
  const key=JSON.stringify([PX,asof.slice(-3)==='종가',PEERS.map(p=>p.px),P.d.length,P.gc[P.gc.length-1]]);
  paint();
  if(key===seen)return; seen=key;
- calc();rcalc();
+ calc();rcalc();acalc();
  if(['val','dream','peer','px'].includes(tabNow()))draw(tabNow());
 }
 const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 async function loadQuotes(){const q=await getJSON(LIVE+'?t='+Math.floor(Date.now()/60000));if(q){quotes=q;refresh()}}
 async function loadDaily(){const d=await getJSON('data/daily.json?t='+Math.floor(Date.now()/600000));if(d){daily=d;refresh()}}
 
-function rcalc(){const g=k=>+document.getElementById(k).value;const usd=g('rU'),sh=g('rS')/100,r=g('rR')/100,m=g('rM')/100,e=g('rE')/100,p=g('rP')/100;
- const gross=usd*14,lab=gross*sh,roy=lab*r,eq=lab*m*e,val=(roy+eq)*20/1.75*p,ps=val/SH*1e4;
- document.getElementById('rOut').innerHTML=`<table class="vs"><tbody><tr><td>미국 검사 매출</td><td>${nf(gross)}억</td></tr><tr><td>랩텍 매출</td><td>${nf(lab)}억</td></tr><tr><td>지씨지놈 로열티 = 매출·영업이익</td><td><b>${nf(roy)}억</b> (2026E 영업이익 28억의 ${nf(roy/28,1)}배)</td></tr><tr><td>지분법이익(영업외)</td><td>${nf(eq)}억</td></tr><tr><td>미국 시총 애드(현재가치)</td><td><b>+${nf(val)}억</b> (지금 시총 ${nf(MC)}억의 ${nf(val/MC*100)}%)</td></tr></tbody></table>`}
-function calc(){const r=+$('#vR').value,m=+$('#vM').value,c=+$('#vC').value,u=+$('#vU').value;const v=r*m+c+u;$('#vOut').textContent=nf(v)+'억';const add=v-MC;$('#vUp').innerHTML=`지금 대비 <span class="${cls(add)}">${add>0?'+':''}${nf(add)}억 (${pc(add/MC*100)})</span>`}
+function rcalc(){const g=k=>+document.getElementById(k).value;const m=g('rU');
+ const u=usv(m,{r1:g('rR1'),r2:g('rR2'),rm:g('rRM'),opm:g('rOP'),lab:g('rLab'),st:g('rSt'),tax:g('rTax')});
+ $('#rOut').innerHTML=`<table class="vs"><tbody><tr><td>미국 매출</td><td>${nf(u.s)}억 ($${nf(m)}M × 1,400원)</td></tr>
+ <tr><td>로열티 매출(선수취)</td><td><b>${nf(u.roy)}억</b> = 매출의 ${nf(u.r*100)}%</td></tr>
+ <tr><td>로열티 영업이익</td><td>${nf(u.rop)}억</td></tr><tr><td>랩텍 지분법이익(영업외)</td><td>${nf(u.eq)}억</td></tr>
+ <tr><td>지놈 귀속 이익</td><td><b>${nf(u.inc)}억</b>${u.op>0?` = 미국 사업 영업이익 ${nf(u.op)}억의 ${nf(u.inc/u.op*100)}%`:''} · 26E 영업이익 32억의 ${nf(u.inc/32,1)}배</td></tr>
+ <tr><td>미국 가치(27E)</td><td>${nf(u.val)}억 = 귀속 이익 × ${MULT}배 ÷ ${DISC}</td></tr></tbody></table>`}
+function calc(){const g=k=>+document.getElementById(k).value;const us=usv(g('vU')).inc*g('vM')/g('vD'),v=us+g('vC')+g('vK'),add=v-MC;
+ $('#vOut').textContent=nf(v)+'억';
+ $('#vUp').innerHTML=`지금 대비 <span class="${cls(add)}">${add>0?'+':''}${nf(add)}억 (${pc(add/MC*100)})</span> · 주가 ${nf(v*1e4/SH)}원 · 미국 ${nf(us)}억(${nf(us/v*100)}%)`}
+function adopt(a){const g=k=>+document.getElementById(k).value;const m=g('aN')*1e4*a/100*g('aP')/1e6;return {m,cap:usv(m).val+DJ.base+NETCASH}}
+function acalc(){const r=adopt(+$('#aR').value);$('#aOut').innerHTML=`미국 매출 <b>$${nf(r.m)}M</b> → 목표 시총 <span class="big">${nf(r.cap)}억</span> 지금 대비 <span class="${cls(r.cap-MC)}">${pc((r.cap/MC-1)*100)}</span>`}
 
 /* ---------- 차트 ---------- */
 function mk(id,cfg){const el=document.getElementById(id);if(!el)return;const old=Chart.getChart(el);if(old)old.destroy();Chart.defaults.color=css('--sub');Chart.defaults.borderColor=css('--grid');Chart.defaults.font.family='Pretendard Variable, Pretendard, sans-serif';new Chart(el,cfg)}
@@ -386,7 +410,7 @@ function draw(h){
  const O={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}};
  if(h==='fin'){
   mk('cQ',{data:{labels:Q.map(r=>r.q),datasets:[{type:'bar',label:'매출(억)',data:Q.map(r=>r.rev),backgroundColor:c1,yAxisID:'y'},{type:'bar',label:'영업이익(억)',data:Q.map(r=>r.op),backgroundColor:c2,yAxisID:'y'},{type:'line',label:'OPM(%)',data:Q.map(r=>+(r.op/r.rev*100).toFixed(1)),borderColor:c5,yAxisID:'y1',tension:.3}]},options:{...O,scales:{y:{beginAtZero:true},y1:{position:'right',grid:{display:false},ticks:{callback:v=>v+'%'}}}}});
-  mk('cY',{data:{labels:Y.map(r=>r.y),datasets:[{type:'bar',label:'매출(억)',data:Y.map(r=>r.rev),backgroundColor:Y.map(r=>r.e?c1+'88':c1)},{type:'line',label:'영업이익(억)',data:Y.map(r=>r.op),borderColor:c2,yAxisID:'y1'}]},options:{...O,scales:{y:{beginAtZero:true},y1:{position:'right',grid:{display:false}}}}});
+  mk('cY',{data:{labels:Y.map(r=>r.y),datasets:[{type:'bar',label:'매출(억)',data:Y.map(r=>r.rev),backgroundColor:Y.map(r=>r.e?c1+'88':c1)},{type:'line',label:'영업이익(억)',data:Y.map(r=>r.op),borderColor:c2,yAxisID:'y1'},{type:'line',label:'순이익(억)',data:Y.map(r=>r.ni),borderColor:c5,borderDash:[5,4],yAxisID:'y1'}]},options:{...O,scales:{y:{beginAtZero:true},y1:{position:'right',grid:{display:false}}}}});
   mk('cS',{type:'bar',data:{labels:SEG.q,datasets:[['산과',c1],['암검사',c2],['유전희귀',c3],['검진',c4]].map(([k,c])=>({label:k,data:SEG[k],backgroundColor:c}))},options:{...O,scales:{x:{stacked:true},y:{stacked:true}}}});
  }
  if(h==='kpi'){
@@ -409,11 +433,13 @@ function draw(h){
  }
 
  if(h==='dream'){
-  const st=['지금','미국 데이터','BDD','가던트 계약','LDT·급여','매출 $30M'],a5=[440,660,880,1210,1650,1980],a10=[880,1320,1760,2420,3300,3960];
-  mk('cDream',{type:'bar',data:{labels:st,datasets:[{type:'line',label:'지금 시총',data:st.map(()=>Math.round(MC)),borderColor:css('--up'),backgroundColor:css('--up'),pointRadius:0,borderWidth:1.6,stack:'m'},{label:'국내 몫(Base)',data:st.map(()=>SCN.base),backgroundColor:css('--c6'),stack:'s'},{label:'미국 애드(5배)',data:a5,backgroundColor:c1,stack:'s'},{label:'추가(10배일 때)',data:a10.map((v,i)=>v-a5[i]),backgroundColor:c2+'99',stack:'s'}]},options:{...O,scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>nf(v)+'억'}}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.raw)+'억'}}}}});
+  const xs=[1.5,3,5,8,10,15,20,30];
+  mk('cAdopt',{type:'line',data:{labels:xs.map(x=>x+'%'),datasets:[{label:'목표 시총',data:xs.map(x=>Math.round(adopt(x).cap)),borderColor:c1,backgroundColor:c1,tension:.2},{label:'지금 시총',data:xs.map(()=>Math.round(MC)),borderColor:css('--up'),pointRadius:0,borderDash:[5,4]}]},options:{...O,scales:{x:{title:{display:true,text:'채택률'}},y:{ticks:{callback:v=>nf(v)+'억'}}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.raw)+'억'}}}}});
+  const b=usv(100),parts=[['미국 로열티',b.rop*MULT/DISC,c1],['랩텍 지분법',b.eq*MULT/DISC,c2],['국내·일본',DJ.base,c3],['순현금',NETCASH,css('--c6')]];
+  mk('cMix',{type:'bar',data:{labels:['Base'],datasets:parts.map(([l,v,c])=>({label:l,data:[Math.round(v)],backgroundColor:c}))},options:{...O,indexAxis:'y',scales:{x:{stacked:true,max:SCN.base,ticks:{callback:v=>nf(v)}},y:{stacked:true}},plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.raw)+'억 ('+nf(c.raw/SCN.base*100)+'%)'}}}}});
  }
  if(h==='us') mk('cJ',{type:'bar',data:{labels:JP.q,datasets:[{label:'억원',data:JP.v,backgroundColor:JP.q.map(q=>q.includes('E')?c2+'99':c2)}]},options:{...O,plugins:{legend:{display:false}}}});
- if(h==='val') mk('cV',{type:'bar',data:{labels:['Bear','현재가','Base','적정','Bull'],datasets:[{data:[5500,PX,8800,10600,12200],backgroundColor:[css('--down'),c6(),c1,c2,css('--up')]}]},options:{...O,indexAxis:'y',plugins:{legend:{display:false}}}});
+ if(h==='val') mk('cV',{type:'bar',data:{labels:['Bear','미국만 Bear','지금','Base','Bull'],datasets:[{data:[SCN.bear,SCN.usBear,Math.round(MC),SCN.base,SCN.bull],backgroundColor:[css('--down'),css('--down')+'99',c6(),c1,css('--up')]}]},options:{...O,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>nf(c.raw)+'억'}}},scales:{x:{ticks:{callback:v=>nf(v)+'억'}}}}});
  if(h==='px') drawPx(+$('#rng button.on').dataset.r);
 }
 function c6(){return css('--c6')}
