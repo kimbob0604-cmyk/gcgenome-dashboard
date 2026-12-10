@@ -8,6 +8,12 @@
 .qa details{border-top:1px solid var(--line);padding:10px 2px}.qa details:first-child{border-top:0}
 .qa summary{cursor:pointer;font-weight:700}.qa details p{margin:8px 0 0;color:var(--sub);line-height:1.65}
 .fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#fff;display:block}.figcap{font-size:12px;color:var(--muted);margin:6px 0 0}.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.flow .b{flex:1 1 140px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--hover)}.flow .b b{display:block;margin-bottom:2px}.flow .b span{font-size:12px;color:var(--sub)}.flow .ar{align-self:center;color:var(--muted)}
+.mom td{white-space:normal;vertical-align:top;font-size:13px}.mom td.w{white-space:nowrap;font-weight:700}.mom td.w .dd{display:block;font-weight:600;font-size:11.5px;color:var(--muted)}
+.mom .lv{font-size:11px}.mom .rn a{color:var(--sub)}.mom tr.past td{opacity:.55}
+.nl{list-style:none;margin:0;padding:0}.nl li{border-top:1px solid var(--line);padding:9px 2px}.nl li:first-child{border-top:0}
+.nl .m{font-size:12px;color:var(--muted)}.nl a{color:var(--text);font-weight:600;text-decoration:none}.nl a:hover{text-decoration:underline}.nl .sn{font-size:12.5px;color:var(--sub);margin-top:3px}
+.nl .new{color:var(--up);font-weight:800;font-size:11px;margin-right:4px}
+.flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.flt input{flex:1;min-width:160px}
 .big{font-size:30px;font-weight:800;letter-spacing:-.03em}
 .vs td{white-space:normal;vertical-align:top}.vs td:first-child{font-weight:600;white-space:nowrap}
 td{white-space:normal}
@@ -51,8 +57,34 @@ const ICS={y:['2024','2025','1H26','3Q26'],v:[900,5100,4100,4200]};
 const JP={q:['1Q26','2Q26','3Q26','4Q26E','2027E(회사)'],v:[0,5,7,10,100]}; // 27E는 G-NIPT 포함 회사 목표
 
 const PEERS=[{"t": "GRAL", "n": "Grail", "cur": "USD", "px": 103.55, "mc": 4655833088, "rev": 166604000, "rg": 0.037, "opm": -3.32038, "gm": 0.46679002, "ps": 27.945505, "ni": -406177984, "y52": -0.10906643, "name": "GRAIL, Inc."}, {"t": "GH", "n": "Guardant Health", "cur": "USD", "px": 154.17, "mc": 20857036800, "rev": 1278883968, "rg": 0.361, "opm": -0.39403, "gm": 0.65190005, "ps": 16.308779, "ni": -485072992, "y52": 0.31083143, "name": "Guardant Health, Inc."}, {"t": "NTRA", "n": "Natera", "cur": "USD", "px": 292.39, "mc": 42397876224, "rev": 2908875008, "rg": 0.341, "opm": -0.085360005, "gm": 0.65142995, "ps": 14.575352, "ni": -164714000, "y52": 0.14594686, "name": "Natera, Inc."}, {"t": "394800.KQ", "n": "쓰리빌리언", "cur": "KRW", "px": 6140.0, "mc": 195390472192, "rev": 9783881728, "rg": 1.025, "opm": -0.71685, "gm": 1.0, "ps": 19.97065, "ni": -5966963712, "y52": -0.45327103, "name": "3billion, Inc."}, {"t": "228760.KQ", "n": "지노믹트리", "cur": "KRW", "px": 8070.0, "mc": 198078119936, "rev": 2946381056, "rg": -0.511, "opm": -3.9839802, "gm": -0.0558, "ps": 67.2276, "ni": -9026676736, "y52": -0.6745417, "name": "Genomictree Inc."}, {"t": "461030.KQ", "n": "아이엠비디엑스", "cur": "KRW", "px": 2120.0, "mc": 30389176320, "rev": 5599463424, "rg": -0.0, "opm": -1.5375, "gm": 0.28047, "ps": 5.427159, "ni": -7588599808, "y52": -0.77558637, "name": "IMB Dx, Inc."}, {"t": "340450.KQ", "n": "지씨지놈", "cur": "KRW", "px": 7740.0, "mc": 183057137664, "rev": 32637421568, "rg": 0.062, "opm": 0.04737, "gm": 0.46627998, "ps": 5.6088114, "ni": 5415054848, "y52": 0.1942215, "name": "GC Genome Corporation"}];
+/* 모멘텀: end = 이 날짜까지 안 나오면 '지연' 으로 본다. kw 는 뉴스 자동 매칭용 */
+const MOM=[
+ {w:'26.12',end:'2026-12-31',e:'PancSight FDA 본신청',lv:'핵심',kw:['FDA','PancSight','판크사이트','췌장'],
+  why:'승인 시계가 여기서 시작. 11월 말 사전검토에서 "문제없음, 문서화해 제출" 회신',chk:'FDA 요청으로 승인 전 공시·보도자료 자제 중 → 보도·IR 문의로 확인',ok:'27.1H 승인 경로 유지 (Base 전제)',ng:'1월로 넘어가면 승인 27.2H 위험 → Sell 조건에 가까워짐'},
+ {w:'27.1',end:'2027-01-31',e:'아이캔서치 15 Plus 출시',lv:'참고',kw:['아이캔서치','다중암','15종'],
+  why:'검사 대상 10종 → 15종(림프종·신장암 등). 12/7 보도',chk:'출시 보도, 1Q 기업 검진 계약',ok:'27년 국내 물량 증가 근거',ng:'출시 지연 시 본업 성장 둔화 지속'},
+ {w:'27.1',end:'2027-01-31',e:'G-NIPT 일본 후생성 인가 신청',lv:'확인',kw:['일본','후생','G-NIPT','NIPT'],
+  why:'단가 한국의 3~4배, 시장 10배 이상. 27년 일본 100억의 전제',chk:'신청 보도 → 1Q말 인증',ok:'2Q부터 매출, 27년 100억 → Buy 조건 중 하나',ng:'인가 지연 → Hold 조건'},
+ {w:'27.1~2',end:'2027-02-28',e:'4Q26 실적',lv:'확인',kw:['실적','영업이익','흑자','손익구조','분기보고서','가이던스'],
+  why:'26년 가이던스 매출 360~370억 달성 여부. 고정비 70~80%라 레버리지 확인',chk:'손익구조 30% 변동 공시(25년은 1/19)·잠정 실적',ok:'4Q 매출 120~130억(+50~60% YoY), 분기 OPM 13%대 → 26년 OP 32억',ng:'미달 시 가이던스 하회, 본업 할인'},
+ {w:'27.3',end:'2027-03-31',e:'주총 · 첫 배당 결의',lv:'참고',kw:['배당','주주총회','주총'],
+  why:'27년부터 배당 개시 예정',chk:'주총소집공고·배당 결정 공시',ok:'배당성향 15~20% → 시가배당률 0.2~0.3%',ng:'주가 영향은 제한적'},
+ {w:'27.1H',end:'2027-06-30',e:'PancSight FDA 승인',lv:'핵심',kw:['FDA','PancSight','판크사이트','승인','허가'],
+  why:'Base 가치의 62%(로열티 53% + 지분법 9%)가 미국. 판단의 축',chk:'승인 보도·공시 (6월 전후 목표)',ok:'Buy 조건 첫 번째 충족',ng:'27.2H 이후로 밀리면 Sell (미국만 Bear 2,379억)'},
+ {w:'27.1H',end:'2027-06-30',e:'GC랩텍 CB 전환 → 지분 31%',lv:'확인',kw:['랩텍','전환사채','CB','지분'],
+  why:'CB 500만불 전환으로 지분 24~25% → 31%. 지분법 몫의 전제',chk:'전환 공시, 녹십자홀딩스 보유 20% 인수 협의 결과',ok:'지분법이익 31% 반영',ng:'랩텍 자본잠식(−205억) 해소 지연 시 지분법 몫(9%) 할인'},
+ {w:'27.7~8',end:'2027-08-31',e:'가던트 본계약',lv:'핵심',kw:['가던트','Guardant','본계약','로열티'],
+  why:'수익 배분 확정. 로열티 25%(5천만$ 이상 30%) 선수취가 유지되는지',chk:'계약 공시·보도, 로열티율·독점 조항',ok:'로열티 25~30% 유지 → Buy 조건',ng:'로열티 25% 하회 → Sell (5%p 내려가면 미국 가치 약 330억 감소)'},
+ {w:'27.2H',end:'2027-12-31',e:'메디케어 코드 등재',lv:'확인',kw:['메디케어','Medicare','보험','코드','CMS'],
+  why:'급여가 돼야 채택이 늘어남. 기준 민감도 74%·특이도 90%를 넘음',chk:'CMS 코드·가격 발표',ok:'28.1H 판매로 연결',ng:'늦으면 28년 미국 매출 공백 → Hold'},
+ {w:'28.1H',end:'2028-06-30',e:'미국 판매 개시',lv:'확인',kw:['미국 판매','미국 출시','미국 매출'],
+  why:'28년 $30M = 고위험군 200만 명 × 채택률 1.5% × $1,000',chk:'가던트 실적 발표의 췌장암 검사 건수',ok:'30년 $1억(채택률 5%) 경로 → Base',ng:'28년 $30M 미달 → Hold'},
+];
+const dday=e=>Math.ceil((new Date(e.end+'T23:59:59+09:00')-Date.now())/864e5);
+const LV={핵심:'risk',확인:'wait',참고:''};
+
 /* ---------- 탭 ---------- */
-const PAGES=[['sum','요약'],['fin','실적'],['kpi','성장 지표'],['tech','기술 이해'],['peer','글로벌 비교'],['us','미국·일본'],['reg','FDA·로열티'],['dream','시나리오'],['val','밸류'],['px','주가'],['pitch','5분 피칭'],['qa','예상 질의'],['src','출처']];
+const PAGES=[['sum','요약'],['mom','모멘텀'],['news','뉴스·리포트'],['fin','실적'],['kpi','성장 지표'],['tech','기술 이해'],['peer','글로벌 비교'],['us','미국·일본'],['reg','FDA·로열티'],['dream','시나리오'],['val','밸류'],['px','주가'],['pitch','5분 피칭'],['qa','예상 질의'],['src','출처']];
 let charts=[];
 function nav(){const h=(location.hash||'#sum').slice(1);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===h));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===h));window.scrollTo(0,0);draw(h)}
 function card(h,cap,body){return `<div class="card"><h2>${h}</h2>${cap?`<p class="cap">${cap}</p>`:''}${body}</div>`}
@@ -86,17 +118,24 @@ function build(){
  <tr><td>수급·지배구조</td><td>녹십자 외 42.6%, 상장 때 투자조합 물량 26.3월 청산 완료(오버행 없음), 외국인 1.7% → 3.8%</td></tr>
  <tr><td>유동성</td><td>20일 평균 거래대금 61억(11/27 급등 뒤, 중앙값 24억), 연 변동성 77%(12월 초 계산), 펌텍과 상관계수 0.27</td></tr>
  </tbody></table>`)}
- <div>${card('모멘텀과 일정','12/1 NH 콥데이 기준 회사 계획 · 지연 가능',`<div class="tl">
- <div class="st"><div class="w">26.12</div><div class="e">FDA 본신청</div><div class="x">사전검토 "문제없음" 회신</div><span class="pill wait">대기</span></div>
- <div class="st"><div class="w">4Q26</div><div class="e">매출 120~130억</div><div class="x">미달 시 26년 가이던스 360~370억 하회</div><span class="pill risk">확인</span></div>
- <div class="st"><div class="w">27.1</div><div class="e">G-NIPT 일본 인가 신청</div><div class="x">1Q말 인증 → 2Q부터 매출, 27년 100억</div></div>
- <div class="st"><div class="w">27.1H</div><div class="e">FDA 승인 · 랩텍 CB 전환</div><div class="x">6월 전후. 27.2H 이후로 밀리면 Sell</div><span class="pill risk">핵심</span></div>
- <div class="st"><div class="w">27.7~8</div><div class="e">가던트 본계약</div><div class="x">로열티 25% 하회 시 Sell</div><span class="pill risk">핵심</span></div>
- <div class="st"><div class="w">27.2H</div><div class="e">메디케어 코드 등재</div><div class="x">늦으면 28년 미국 매출 공백</div></div>
- <div class="st"><div class="w">28.1H</div><div class="e">미국 판매</div><div class="x">28년 $30M → 30년 $1억+</div></div>
- </div>`)}
+ <div>${card('모멘텀','다음 이벤트부터 · 자세한 판단은 모멘텀 탭',`<div class="tl" id="sumTl"></div>`)}
+ ${card('새 소식','지씨지놈 키워드 뉴스·리포트·공시 자동 수집 · 전체는 뉴스·리포트 탭',`<ul class="nl" id="sumNews"><li class="muted">불러오는 중</li></ul>`)}
  ${card('리스크','',`<ul class="def"><li>FDA 추가 자료 요구에 따른 승인 지연</li><li>가던트 본계약 수익 배분 미확정</li><li>메디케어 코드 등재 지연으로 28년 미국 매출 공백</li><li>4Q 매출 120~130억(+50~60% YoY) 미달 시 26년 가이던스 하회</li></ul>`)}</div>
  </div></section>`;
+ /* 모멘텀 */
+ H+=`<section class="page" id="mom"><div class="page-head"><h1>모멘텀</h1><p>12월 본신청 → 27.1H 승인 → 27.7~8 가던트 본계약이 판단의 축 · 이벤트마다 통과/어긋남일 때 할 일 · 관련 소식은 자동 매칭</p></div>
+ <div class="kpis" id="momKpi"></div>
+ ${card('이벤트별 판단','기한은 회사 계획(12/1 NH 콥데이) 기준. 기한이 지나도 확인 전이면 "지연?"으로 표시',`<div class="tw"><table class="mom"><thead><tr><th>시점</th><th>이벤트</th><th>왜 중요한가 · 확인 방법</th><th>통과하면</th><th>어긋나면</th><th>최근 소식</th></tr></thead><tbody id="momBody"></tbody></table></div>`)}
+ <div class="two">${card('Sell로 바뀌는 조건','하나라도 해당되면 다시 판단',`<ul class="def"><li><b>FDA 승인 27.2H 이후로 지연</b> — 본신청이 1월로 밀리는 것부터 경고</li><li><b>가던트 본계약 로열티 25% 하회</b> — 27.7~8월</li><li class="muted">미국만 Bear로 바꾸면 목표 시총 2,379억(지금 대비 ${L('pUsBear')})</li></ul>`)}
+ ${card('Buy를 지키는 조건','Base 4,379억(지금 대비 '+L('pBase')+') 전제',`<ul class="def"><li>27.1H FDA 승인</li><li>로열티 25~30% 선수취 구조 유지</li><li>일본 G-NIPT 27년 100억 가시화 (1월 인가 신청 → 2Q 매출)</li><li class="muted">Hold: 승인은 됐지만 코드 등재·채택 지연으로 28년 $30M 미달, 일본 인가 지연</li></ul>`)}</div>
+ </section>`;
+ /* 뉴스·리포트 */
+ H+=`<section class="page" id="news"><div class="page-head"><h1>뉴스·리포트</h1><p>키워드: 지씨지놈 · GC지놈 · PancSight · 네이버 종목 뉴스·구글 뉴스·네이버 리서치·DART · 한국 08~20시 매시 수집 · <span id="newsAs"></span></p></div>
+ <div class="flt"><div class="seg" id="newsTag"></div><input type="search" id="newsQ" placeholder="제목·요약 검색"></div>
+ ${card('증권사 리포트','네이버 리서치 기업 리포트 중 지씨지놈 · 삼성(11/2)은 네이버 미등록이라 손으로 추가',`<ul class="nl" id="repList"></ul>`)}
+ <div class="two">${card('뉴스','언론사가 달라도 제목이 같으면 하나로 묶음 · 최근 180일',`<ul class="nl" id="newsList"></ul>`)}
+ ${card('공시 (DART)','최근 1년 반',`<ul class="nl" id="dartList"></ul>`)}</div>
+ </section>`;
  /* 실적 */
  H+=`<section class="page" id="fin"><div class="page-head"><h1>실적</h1><p>억원, 연결. 1Q25~2Q26 삼성증권(Quantiwise), 3Q26 키움(11/20). 3Q26은 분기보고서(11/16)</p></div>
  <div class="two">${card('분기 매출과 영업이익률','',`<div class="ch-box"><canvas id="cQ"></canvas></div>`)}
@@ -357,7 +396,7 @@ function paint(){
  const hi=vals.reduce((a,b)=>b[0]>a[0]?b:a), lo=vals.reduce((a,b)=>b[0]<a[0]?b:a);
  const dot=d=>d.replace(/-0?/g,'.');
  const px=nf(PX)+'원'+(chg==null?'':` <span class="${cls(chg)}">${chg>0?'+':''}${nf(chg,2)}%</span>`);
- const P_=v=>`<span class="${cls(v-MC)}">${pc((v/MC-1)*100)}</span>`;
+ const P_=v=>{const x=Math.round((v/MC-1)*100)||0;return `<span class="${cls(x)}">${pc(x)}</span>`};
  const V={head:`${asof} ${px}`, mc:nf(MC)+'억', cashPct:`${asof} ${px}<br>순현금 ${NETCASH}억 = 시총의 ${nf(NETCASH/MC*100)}%`,
   evS:nf(ev/372,1)+'배', ev:nf(ev)+'억', evSub:`시총 ${nf(MC)} − 순현금 ${NETCASH}`, evTtm:nf(ev/ttm,1)+'배',
   per:nf(MC/36,1)+'배', per27:nf(MC/75,1)+'배', pbr:nf(PX/3377,2)+'배', pbr1:nf(PX/3377,1)+'배', per26:nf(MC/36,0)+'배(26E)',
@@ -386,6 +425,40 @@ function refresh(){
  calc();rcalc();acalc();
  if(['val','dream','peer','px'].includes(tabNow()))draw(tabNow());
 }
+let NEWS=null, newsTag='전체';
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const mdd=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
+const isNew=d=>Date.now()-new Date(d.slice(0,10)+'T00:00:00+09:00')<3*864e5;
+const allItems=()=>NEWS?[...NEWS.rep.map(x=>({...x,k:'리포트'})),...NEWS.news.map(x=>({...x,k:'뉴스'})),...NEWS.dart.map(x=>({...x,k:'공시'}))].sort((a,b)=>b.d.localeCompare(a.d)):[];
+function momNews(e){const since=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
+ return allItems().filter(x=>x.d>=since&&e.kw.some(k=>(x.t+' '+(x.s||'')).toLowerCase().includes(k.toLowerCase())))}
+function paintMom(){
+ const up=MOM.filter(e=>dday(e)>=0);
+ $('#momKpi').innerHTML=up.slice(0,4).map(e=>kpi(`${e.w} · ${e.lv}`,`D-${dday(e)}`,esc(e.e),'mom')).join('');
+ $('#momBody').innerHTML=MOM.map(e=>{const d=dday(e),n=momNews(e);
+  return `<tr class="${d<0?'past':''}"><td class="w">${e.w}<span class="dd">${d<0?'지연?':'D-'+d}</span><span class="pill ${LV[e.lv]} lv">${e.lv}</span></td><td><b>${e.e}</b></td><td>${e.why}<br><span class="muted">${e.chk}</span></td><td class="up">${e.ok}</td><td class="down">${e.ng}</td>
+  <td class="rn">${n.length?`<span class="muted">60일 ${n.length}건</span><br>${n.slice(0,2).map(x=>`${mdd(x.d)} <a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t.slice(0,34))}${x.t.length>34?'…':''}</a>`).join('<br>')}`:'<span class="muted">없음</span>'}</td></tr>`}).join('');
+ $('#sumTl').innerHTML=up.filter(e=>e.lv!=='참고').slice(0,6).map(e=>`<div class="st"><div class="w">${e.w} · D-${dday(e)}</div><div class="e">${e.e}</div><div class="x">${e.ok.split(' → ')[0]}</div><span class="pill ${LV[e.lv]}">${e.lv}</span></div>`).join('');
+}
+const li=x=>`<li><div class="m">${isNew(x.d)?'<span class="new">NEW</span>':''}${x.d.slice(0,10).replace(/-/g,'.')}${x.d.length>10?' '+x.d.slice(11):''} · ${esc(x.k==='리포트'?x.b:x.k==='공시'?'DART · '+x.by:x.src)}${(x.tag||[]).map(t=>` <span class="chip">${t}</span>`).join('')}</div>
+ ${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<b>${esc(x.t)}</b>`}${x.k==='리포트'?` <span class="muted">${x.op&&x.op!=='없음'?esc(x.op):'NR'}${x.goal?' · 목표가 '+nf(x.goal)+'원':''}</span>${x.pdf?` · <a href="${esc(x.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}`:''}
+ ${(x.h||[]).length?`<div class="sn">${x.h.map(esc).join(' / ')}</div>`:x.s?`<div class="sn">${esc(x.s.slice(0,140))}${x.s.length>140?'…':''}</div>`:''}</li>`;
+function paintNews(){
+ if(!NEWS)return;
+ const q=($('#newsQ').value||'').trim().toLowerCase();
+ const ok=x=>(newsTag==='전체'||(x.tag||[]).includes(newsTag))&&(!q||(x.t+' '+(x.s||'')+' '+(x.h||[]).join(' ')).toLowerCase().includes(q));
+ const put=(id,arr,k,max)=>{const a=arr.map(x=>({...x,k})).filter(ok);$(id).innerHTML=a.slice(0,max).map(li).join('')||'<li class="muted">해당 없음</li>'};
+ put('#repList',NEWS.rep,'리포트',50);put('#newsList',NEWS.news,'뉴스',80);put('#dartList',NEWS.dart,'공시',40);
+ $('#newsAs').textContent=`뉴스 ${NEWS.news.length} · 리포트 ${NEWS.rep.length} · 공시 ${NEWS.dart.length} · ${NEWS.built?.slice(5,16).replace('T',' ')} 수집`;
+ $('#sumNews').innerHTML=allItems().slice(0,6).map(li).join('');
+}
+function initNews(){
+ const tags=['전체','FDA','가던트','일본','실적','아이캔서치','주주'];
+ $('#newsTag').innerHTML=tags.map(t=>`<button class="${t===newsTag?'on':''}" data-t="${t}">${t}</button>`).join('');
+ $('#newsTag').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;newsTag=b.dataset.t;$('#newsTag').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));paintNews()};
+ $('#newsQ').oninput=paintNews;
+}
+async function loadNews(){const d=await getJSON('data/news.json?t='+Math.floor(Date.now()/600000));if(d){NEWS=d;paintNews();paintMom()}}
 const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 async function loadQuotes(){const q=await getJSON(LIVE+'?t='+Math.floor(Date.now()/60000));if(q){quotes=q;refresh()}}
 async function loadDaily(){const d=await getJSON('data/daily.json?t='+Math.floor(Date.now()/600000));if(d){daily=d;refresh()}}
@@ -452,7 +525,8 @@ function drawPx(n){
 }
 $('#theme').onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark';nav()};
 build();window.addEventListener('hashchange',nav);nav();
-loadDaily().then(loadQuotes);
+loadDaily().then(loadQuotes);initNews();paintMom();loadNews();
+setInterval(()=>{if(!document.hidden){loadNews();paintMom()}},600000);
 setInterval(()=>{if(!document.hidden)loadQuotes()},60000);
 setInterval(()=>{if(!document.hidden)loadDaily()},600000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadDaily();loadQuotes()}});

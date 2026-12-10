@@ -1,0 +1,37 @@
+# 지씨지놈 뉴스·리포트·DART 공시를 모은다. 한국 08~20시 매시 20분 (GitHub 예약은 늦을 수 있다)
+name: news
+
+on:
+  schedule:
+    - cron: '20 23 * * *'
+    - cron: '20 0-11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: push-data
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 받기
+        id: get
+        run: python3 news.py
+        continue-on-error: true
+      - name: 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/data/news.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "뉴스·리포트·공시 갱신"
+          git pull -q --rebase && git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: 일부 실패 알림
+        if: steps.get.outcome == 'failure'
+        run: exit 1
