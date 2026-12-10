@@ -6,6 +6,11 @@ on:
     - cron: '20 23 * * *'
     - cron: '20 0-11 * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: '텔레그램 시험 발송 (최신 리포트·뉴스 한 건씩)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,7 +42,7 @@ jobs:
         env:
           STOCK_TG_TOKEN: ${{ secrets.STOCK_TG_TOKEN }}
           STOCK_TG_CHAT: ${{ secrets.STOCK_TG_CHAT }}
-        run: python3 news.py --send
+        run: python3 news.py --send ${{ inputs.test && '--test' || '' }}
       - name: 일부 실패 알림
         if: steps.get.outcome == 'failure'
         run: exit 1

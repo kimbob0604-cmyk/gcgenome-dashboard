@@ -160,8 +160,11 @@ def message(items):
     return '\n'.join(lines)
 
 
-def send():
+def send(test=False):
     tok, chat = os.environ.get('STOCK_TG_TOKEN'), os.environ.get('STOCK_TG_CHAT')
+    if test:   # 수동 실행에서 연결 확인용: 최신 리포트·뉴스 한 건씩
+        j = json.loads(OUT.read_text())
+        ALERT.write_text(json.dumps([('rep', j['rep'][0]), ('news', j['news'][0])], ensure_ascii=False))
     if not ALERT.exists():
         return
     items = json.loads(ALERT.read_text())
@@ -170,7 +173,7 @@ def send():
     if not (tok and chat):
         print('텔레그램 비밀값 없음 - 보내지 않음', file=sys.stderr)
         return
-    body = urllib.parse.urlencode({'chat_id': chat, 'text': message(items)[:4000], 'parse_mode': 'HTML',
+    body = urllib.parse.urlencode({'chat_id': chat, 'text': ('[테스트] ' if test else '') + message(items)[:4000], 'parse_mode': 'HTML',
                                    'disable_web_page_preview': 'true'}).encode()
     r = json.loads(get(f'https://api.telegram.org/bot{tok}/sendMessage', body))
     if not r.get('ok'):
@@ -183,9 +186,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', type=int, default=3)
     ap.add_argument('--send', action='store_true')
+    ap.add_argument('--test', action='store_true', help='--send 와 함께: 최신 리포트·뉴스로 시험 발송')
     a = ap.parse_args()
     if a.send:
-        return send()
+        return send(a.test)
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     new = {'news': list(old.get('news', [])), 'rep': list(old.get('rep', [])), 'dart': list(old.get('dart', []))}
     fail = []
