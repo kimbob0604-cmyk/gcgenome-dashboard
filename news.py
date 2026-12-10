@@ -7,13 +7,19 @@
 
   python3 news.py            # 평소 (리포트는 최근 3쪽 = 약 300건만 훑음)
   python3 news.py --pages 30 # 리포트 백필
+  python3 news.py --send     # 직전 실행이 alert.json 에 남긴 새 소식을 텔레그램으로 (Actions 가 푸시 뒤 부름)
+
+텔레그램: 환경변수 STOCK_TG_TOKEN·STOCK_TG_CHAT(@beomjun_stock_bot). 없으면 보내지 않는다.
+새 소식 = 이번 실행에서 처음 본 것 중 최근 2일 안 날짜(구글이 옛 기사를 다시 띄우는 것 거름). 첫 실행·백필 때는 보내지 않는다.
 """
-import argparse, html, json, re, sys, urllib.parse, urllib.request
+import argparse, html, json, os, re, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 OUT = Path(__file__).parent / 'docs/data/news.json'
+ALERT = Path(__file__).parent / 'alert.json'      # 커밋하지 않음 (.gitignore)
+SITE = 'https://kimbob0604-cmyk.github.io/gcgenome-dashboard/'
 CODE, NAME = '340450', '지씨지놈'
 KEYS = ['지씨지놈', 'GC지놈', 'GC Genome', 'PancSight', '판크사이트']
 KST = timezone(timedelta(hours=9))
@@ -121,10 +127,65 @@ def dart():
     return out
 
 
+def esc(t):
+    return html.escape(str(t or ''), quote=False)
+
+
+def message(items):
+    """한 통으로 묶는다. 리포트·공시는 다, 뉴스는 5건까지"""
+    head = f'<b>지씨지놈 새 소식 {len(items)}건</b>'
+    try:
+        q = json.loads(get('https://kimbob0604-cmyk.github.io/beoms-dashboard/data/quotes.json'))[CODE]
+        mc = q[0] * 2365.08 / 1e4
+        head += f' · {q[0]:,.0f}원 ({q[1]:+.2f}%) · 시총 {mc:,.0f}억 · Base 4,379억 대비 {(4379 / mc - 1) * 100:+.0f}%'
+    except Exception:
+        pass
+    lines, kinds = [head], {'rep': '리포트', 'dart': '공시', 'news': '뉴스'}
+    for kind in ('rep', 'dart', 'news'):
+        xs = [x for k, x in items if k == kind]
+        for x in xs[:5 if kind == 'news' else 20]:
+            tag = ''.join(f' #{t}' for t in x.get('tag', []))
+            who = x.get('b') if kind == 'rep' else ('DART' if kind == 'dart' else x.get('src'))
+            extra = ''
+            if kind == 'rep':
+                op = x.get('op') if x.get('op') not in ('', '없음', None) else 'NR'
+                extra = f" · {op}{' · 목표가 %s원' % format(int(x['goal']), ',') if x.get('goal') else ''}"
+                if x.get('h'):
+                    extra += '\n  ' + esc(' / '.join(x['h'][:2]))
+            title = f'<a href="{esc(x["u"])}">{esc(x["t"])}</a>' if x.get('u') else esc(x['t'])
+            lines.append(f"\n[{kinds[kind]}] <b>{esc(who)}</b> {x['d'][5:10].replace('-', '/')}{tag}\n{title}{extra}")
+        if kind == 'news' and len(xs) > 5:
+            lines.append(f'\n뉴스 외 {len(xs) - 5}건')
+    lines.append(f'\n<a href="{SITE}#news">뉴스·리포트 탭</a> · <a href="{SITE}#mom">모멘텀</a>')
+    return '\n'.join(lines)
+
+
+def send():
+    tok, chat = os.environ.get('STOCK_TG_TOKEN'), os.environ.get('STOCK_TG_CHAT')
+    if not ALERT.exists():
+        return
+    items = json.loads(ALERT.read_text())
+    if not items:
+        return
+    if not (tok and chat):
+        print('텔레그램 비밀값 없음 - 보내지 않음', file=sys.stderr)
+        return
+    body = urllib.parse.urlencode({'chat_id': chat, 'text': message(items)[:4000], 'parse_mode': 'HTML',
+                                   'disable_web_page_preview': 'true'}).encode()
+    r = json.loads(get(f'https://api.telegram.org/bot{tok}/sendMessage', body))
+    if not r.get('ok'):
+        raise SystemExit(f'텔레그램 실패: {r}')
+    ALERT.unlink()
+    print(f'텔레그램 {len(items)}건 보냄')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', type=int, default=3)
+    ap.add_argument('--send', action='store_true')
     a = ap.parse_args()
+    if a.send:
+        return send()
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     new = {'news': list(old.get('news', [])), 'rep': list(old.get('rep', [])), 'dart': list(old.get('dart', []))}
     fail = []
@@ -157,6 +218,13 @@ def main():
         fail.append('DART')
         print(f'DART 실패: {e}', file=sys.stderr)
 
+    # 새 소식: 직전 파일에 없던 것 중 최근 2일 (첫 실행·백필이면 보내지 않음)
+    since = (datetime.now(KST) - timedelta(days=2)).strftime('%Y-%m-%d')
+    seen_old = {'news': {norm(x['t']) for x in old.get('news', [])}, 'rep': {x['id'] for x in old.get('rep', [])},
+                'dart': {x['id'] for x in old.get('dart', [])}}
+    fresh = [] if not old or a.pages > 3 else [
+        (k, x) for k in ('rep', 'dart', 'news') for x in new[k]
+        if (norm(x['t']) if k == 'news' else x['id']) not in seen_old[k] and x['d'][:10] >= since]
     for kind in ('news', 'rep', 'dart'):
         for x in new[kind]:
             x['tag'] = tags(x['t'], x.get('s', ''), ' '.join(x.get('h', [])))
@@ -165,6 +233,10 @@ def main():
     if new != {k: old.get(k) for k in ('news', 'rep', 'dart')}:
         new['built'] = datetime.now(KST).isoformat(timespec='minutes')
         OUT.write_text(json.dumps(new, ensure_ascii=False, separators=(',', ':')))
+        if fresh:
+            prev = json.loads(ALERT.read_text()) if ALERT.exists() else []   # 못 보낸 것이 남아 있으면 합침
+            ALERT.write_text(json.dumps(prev + fresh, ensure_ascii=False))
+            print(f'새 소식 {len(fresh)}건 → alert.json')
         print(f"docs/data/news.json 갱신: 뉴스 {len(new['news'])} · 리포트 {len(new['rep'])} · 공시 {len(new['dart'])}")
     sys.exit(2 if fail else 0)
 

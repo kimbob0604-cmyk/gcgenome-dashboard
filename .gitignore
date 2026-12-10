@@ -1,2 +1,3 @@
-src/backup/
 .DS_Store
+alert.json
+src/backup/

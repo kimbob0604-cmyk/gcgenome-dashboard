@@ -1,4 +1,4 @@
-# 지씨지놈 뉴스·리포트·DART 공시를 모은다. 한국 08~20시 매시 20분 (GitHub 예약은 늦을 수 있다)
+# 지씨지놈 뉴스·리포트·DART 공시를 모으고, 새 소식은 @beomjun_stock_bot 으로 보낸다. 한국 08~20시 매시 20분 (GitHub 예약은 늦을 수 있다)
 name: news
 
 on:
@@ -32,6 +32,12 @@ jobs:
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "뉴스·리포트·공시 갱신"
           git pull -q --rebase && git push -q
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: 텔레그램
+        # 푸시가 된 뒤에만 보낸다 (실패하면 다음 실행이 같은 소식을 다시 새 것으로 잡음)
+        env:
+          STOCK_TG_TOKEN: ${{ secrets.STOCK_TG_TOKEN }}
+          STOCK_TG_CHAT: ${{ secrets.STOCK_TG_CHAT }}
+        run: python3 news.py --send
       - name: 일부 실패 알림
         if: steps.get.outcome == 'failure'
         run: exit 1
