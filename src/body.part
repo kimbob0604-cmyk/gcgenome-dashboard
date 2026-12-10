@@ -30,8 +30,11 @@ const cls=x=>x>0?'up':x<0?'down':'';
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 /* ---------- 데이터 (억원) ---------- */
-const PX=7740, SH=2365.08, NETCASH=430;           // 11/24 종가(Yahoo), 주식수(만주), 순현금(컨콜)
-const MC=PX*SH/1e4;                                // 억원
+let PX=7740;                                       // 11/24 종가에서 시작, 아래 '시세 갱신'이 덮어쓴다
+const SH=2365.08, NETCASH=430;                     // 주식수(만주), 순현금(컨콜)
+let MC=PX*SH/1e4;                                  // 억원
+let asof='11/24 종가', chg=null;
+const SCN={bear:1300,base:2070,bull:2890};         // 시나리오 시총(억원)
 const Q=[ // 분기 실적: 삼성증권 1Q25~2Q26, 키움 3Q26
  {q:'1Q25',rev:68,op:-0.3,ni:3},{q:'2Q25',rev:78,op:2.9,ni:-1},{q:'3Q25',rev:88,op:7.7,ni:14},{q:'4Q25',rev:81,op:2.0,ni:24},
  {q:'1Q26',rev:74,op:1.4,ni:8},{q:'2Q26',rev:83,op:4.3,ni:8},{q:'3Q26',rev:89.4,op:8.5,ni:2.6}];
@@ -56,10 +59,11 @@ function build(){
  const ev=MC-NETCASH;
  let H='';
  /* 요약 */
- H+=`<section class="page" id="sum"><div class="page-head"><h1>지씨지놈 (340450) · 분할 매수</h1><p>국내 흑자 본업 가격에 미국 췌장암 검사 옵션을 0으로 얹은 종목 · 11/24 종가 ${nf(PX)}원(Yahoo)</p></div>
+ H+=`<section class="page" id="sum"><div class="page-head"><h1>지씨지놈 (340450) · 분할 매수</h1><p>국내 흑자 본업 가격에 미국 췌장암 검사 옵션을 0으로 얹은 종목 · <span data-live="head"></span></p></div>
+ <div class="note" data-live="over" hidden></div>
  <div class="kpis">
- ${kpi('시가총액',nf(MC)+'억',`순현금 ${NETCASH}억 = 시총의 ${nf(NETCASH/MC*100)}%`,'val')}
- ${kpi('EV / 2026E 매출',nf(ev/347,1)+'배',`삼성 기준 글로벌 피어 20~35배`,'val')}
+ ${kpi('시가총액',L('mc'),L('cashPct'),'val')}
+ ${kpi('EV / 2026E 매출',L('evS'),`삼성 기준 글로벌 피어 20~35배`,'val')}
  ${kpi('최근 4분기 매출',nf(ttmRev)+'억',`영업이익 ${nf(ttmOp)}억 · 3Q26 OPM 9.5%`,'fin')}
  ${kpi('G-NIPT 3Q26',nf(11300)+'건','YoY +46.8% · QoQ +61.4%','kpi')}
  ${kpi('아이캔서치 3Q26',nf(4200)+'건','YoY +147% · QoQ +133%','kpi')}
@@ -67,8 +71,8 @@ function build(){
  </div>
  <div class="two">
  ${card('한 장 요약','',`<table class="vs"><tbody>
- <tr><td>의견</td><td>분할 매수 · Base 시총 2,070억(+240억) · Bull 2,890억(+1,060억) · Bear 1,300억(-530억) · 미국 꿈 +2,200억~1조원대</td></tr>
- <tr><td>싼 이유</td><td>EV/매출 ${nf(ev/347,1)}배(2026E) vs 가던트·나테라·그레일 20~35배. 미국 매출 0원 가정에서도 국내 본업이 흑자</td></tr>
+ <tr><td>의견</td><td>분할 매수 · Base 시총 2,070억(${L('base')}) · Bull 2,890억(${L('bull')}) · Bear 1,300억(${L('bear')}) · 미국 꿈 +2,200억~1조원대</td></tr>
+ <tr><td>싼 이유</td><td>EV/매출 ${L('evS')}(2026E) vs 가던트·나테라·그레일 20~35배. 미국 매출 0원 가정에서도 국내 본업이 흑자</td></tr>
  <tr><td>본업</td><td>2025 흑자전환(매출 315억·영업이익 12억) → 2026E 347억·28억(키움), 회사는 370억·하이싱글 OPM</td></tr>
  <tr><td>현금</td><td>현금+단기금융상품 418억, 차입금 0(리스 36억), GC랩텍 CB 61억 별도 → 순현금 약 430억(컨콜)</td></tr>
  <tr><td>주주환원 재원</td><td>자본잉여금 200억을 이익잉여금으로 전입(주총, '주주가치 제고 재원') → 배당·자사주 여력</td></tr>
@@ -127,10 +131,8 @@ function build(){
  ${card('돈 버는 구조 ② 해외 기술 수출','자료: 지씨지놈 IR',`<img class="fig" src="img/ir_licensing.jpg" alt="해외 Lab 마일스톤·로열티 모델"><p class="figcap">미국은 GC랩텍에 2023.4 독점 라이선스($10.3M, 누적 수취 6.7억). 상업화·보험·FDA 단계별 기술료 → 매출 대비 로열티</p>`)}</div>
  </section>`;
  /* 글로벌 비교 */
- const fx=1400;
- const pr=PEERS.map(p=>({...p,mcK:p.cur==='USD'?p.mc*fx/1e8:p.mc/1e8,revK:p.cur==='USD'?p.rev*fx/1e8:p.rev/1e8}));
- H+=`<section class="page" id="peer"><div class="page-head"><h1>글로벌 비교</h1><p>Yahoo Finance 11/24 · 달러는 1,400원 환산 · 매출·이익은 최근 4분기</p></div>
- ${card('밸류와 수익성','지씨지놈만 흑자, P/S는 가장 낮은 편',`<div class="tw"><table><thead><tr><th>회사</th><th>주력</th><th class="n">시총(억원)</th><th class="n">매출(억원)</th><th class="n">매출 성장</th><th class="n">영업이익률</th><th class="n">P/S</th><th class="n">1년 주가</th></tr></thead><tbody>${pr.map(p=>{const biz={GRAL:'다중암 조기검출 Galleri',GH:'대장암 혈액검사 Shield, 암 정밀',NTRA:'NIPT·MRD(재발 모니터링)','394800.KQ':'AI 희귀질환 유전체 해석','228760.KQ':'메틸화 암 조기진단','461030.KQ':'액체생검 다중암(국내)','340450.KQ':'NIPT·다중암·암 정밀'}[p.t];return `<tr${p.t==='340450.KQ'?' style="font-weight:700"':''}><td>${p.n}</td><td class="d">${biz}</td><td class="n">${nf(p.mcK)}</td><td class="n">${nf(p.revK)}</td><td class="n ${cls(p.rg)}">${pc(p.rg*100)}</td><td class="n ${cls(p.opm)}">${pc(p.opm*100)}</td><td class="n">${nf(p.ps,1)}배</td><td class="n ${cls(p.y52)}">${pc(p.y52*100)}</td></tr>`}).join('')}</tbody></table></div>`)}
+ H+=`<section class="page" id="peer"><div class="page-head"><h1>글로벌 비교</h1><p><span data-live="peerAs"></span> · 달러는 1,400원 환산 · 매출·이익은 최근 4분기(11/24 Yahoo)</p></div>
+ ${card('밸류와 수익성','지씨지놈만 흑자, P/S는 가장 낮은 편',`<div class="tw"><table><thead><tr><th>회사</th><th>주력</th><th class="n">시총(억원)</th><th class="n">매출(억원)</th><th class="n">매출 성장</th><th class="n">영업이익률</th><th class="n">P/S</th><th class="n">1년 주가</th></tr></thead><tbody id="peerBody"></tbody></table></div>`)}
  <div class="two">${card('P/S (최근 4분기 매출 대비 시총)','',`<div class="ch-box"><canvas id="cPS"></canvas></div>`)}
  ${card('영업이익률','',`<div class="ch-box"><canvas id="cOPM"></canvas></div>`)}</div>
  ${card('검사별 비교','회사·IR·Grail/Guardant 공시 기준 · 연구 설계가 달라 직접 비교 아님',`<div class="tw"><table><thead><tr><th></th><th>아이캔서치 (지씨지놈)</th><th>Galleri (Grail)</th><th>Shield (가던트)</th><th>PancSight (지씨지놈·미국)</th></tr></thead><tbody>
@@ -208,7 +210,7 @@ function build(){
 
  /* 꿈의 지도 */
  H+=`<section class="page" id="dream"><div class="page-head"><h1>꿈의 지도</h1><p>바이오는 꿈을 파는 곳 · 현실성 있는 꿈과 결말 · 시총 애드 기준(억원)</p></div>
- <div class="kpis">${kpi('지금 시총',nf(MC)+'억','미국은 거의 0으로 반영','dream')}${kpi('미국 사업가치(100%)','7,000억~1.4조','2030 $1억 × 매출 5~10배','dream')}${kpi('연결 편입 시 귀속 애드','+2,200~4,400억','현재가치, 55% 귀속','dream')}${kpi('다중암까지 가면','+1조원대','2032 $3억 × 8배, 현재가치','dream')}</div>
+ <div class="kpis">${kpi('지금 시총',L('mc'),'미국은 거의 0으로 반영','dream')}${kpi('미국 사업가치(100%)','7,000억~1.4조','2030 $1억 × 매출 5~10배','dream')}${kpi('연결 편입 시 귀속 애드','+2,200~4,400억','현재가치, 55% 귀속','dream')}${kpi('다중암까지 가면','+1조원대','2032 $3억 × 8배, 현재가치','dream')}</div>
  ${card('왜 현실성 있는 꿈인가','10월 노션 리서치 + 컨콜',`<ul class="def">
  <li><b>모델은 증명됨:</b> 가던트 Shield(대장암 혈액검사) 2026 가이던스 27~28.5만 건, $218~230M → 10~20배면 3.1~6.3조원</li>
  <li><b>췌장암은 빈 시장:</b> 평균위험 대상 표준 혈액 선별검사 없음. 고위험군은 MRI·EUS 감시라 비싸고 침습적 → <b>혈액으로 먼저 거르는 방식</b>이 유력</li>
@@ -233,11 +235,11 @@ function build(){
  </section>`;
  /* 밸류 */
  H+=`<section class="page" id="val"><div class="page-head"><h1>밸류에이션</h1><p>EV/매출 방식. 숫자를 바꾸면 바로 계산됩니다</p></div>
- <div class="kpis">${kpi('지금 EV',nf(ev)+'억','시총 '+nf(MC)+' − 순현금 '+NETCASH,'val')}${kpi('EV/최근 4분기 매출',nf(ev/ttmRev,1)+'배','LTM P/S 7배(삼성, 11/2)','val')}${kpi('PER 2026E',nf(PX/258,1)+'배','키움 EPS 258원','val')}${kpi('PBR',nf(PX/3377,2)+'배','BPS 3,377원','val')}</div>
+ <div class="kpis">${kpi('지금 EV',L('ev'),L('evSub'),'val')}${kpi('EV/최근 4분기 매출',L('evTtm'),'LTM P/S 7배(삼성, 11/2)','val')}${kpi('PER 2026E',L('per'),'키움 EPS 258원','val')}${kpi('PBR',L('pbr'),'BPS 3,377원','val')}</div>
  ${card('시나리오','2027E 매출 410억(2026E 347억 × 1.18, 회사 "15~20% 성장")',`<div class="ch-box"><canvas id="cV"></canvas></div><div class="tw"><table><thead><tr><th>시나리오</th><th>가정</th><th class="n">시총(주가)</th><th class="n">시총 애드</th></tr></thead><tbody>
- <tr><td class="down"><b>Bear</b></td><td>국내 성장 둔화. 2026E 매출 347억 × EV/매출 2.5배 + 순현금 430억 (상장 이후 저점 부근)</td><td class="n">1,300억(5,500원)</td><td class="n down">-530억</td></tr>
- <tr><td><b>Base</b></td><td>미국 0원. 2027E 410억 × 4.0배(지금 수준) + 430억</td><td class="n">2,070억(8,800원)</td><td class="n up">+240억</td></tr>
- <tr><td class="up"><b>Bull</b></td><td>BDD 지정·가던트 계약으로 미국 가시화. 410억 × 6.0배(삼성 LTM 7배 아래) + 430억</td><td class="n">2,890억(12,200원)</td><td class="n up">+1,060억</td></tr></tbody></table></div>`)}
+ <tr><td class="down"><b>Bear</b></td><td>국내 성장 둔화. 2026E 매출 347억 × EV/매출 2.5배 + 순현금 430억 (상장 이후 저점 부근)</td><td class="n">1,300억(5,500원)</td><td class="n">${L('bear')}</td></tr>
+ <tr><td><b>Base</b></td><td>미국 0원. 2027E 410억 × 4.0배(11/24 수준) + 430억</td><td class="n">2,070억(8,800원)</td><td class="n">${L('base')}</td></tr>
+ <tr><td class="up"><b>Bull</b></td><td>BDD 지정·가던트 계약으로 미국 가시화. 410억 × 6.0배(삼성 LTM 7배 아래) + 430억</td><td class="n">2,890억(12,200원)</td><td class="n">${L('bull')}</td></tr></tbody></table></div>`)}
  ${card('직접 계산','',`<div class="fin-in">
  <label>2027E 매출(억)<input type="number" id="vR" value="410"></label>
  <label>EV/매출(배)<input type="number" id="vM" value="4" step="0.5"></label>
@@ -245,17 +247,18 @@ function build(){
  <label>미국 옵션 가치(억)<input type="number" id="vU" value="0" step="100"></label></div>
  <div>적정 시총 <span class="big" id="vOut"></span> <span id="vUp"></span></div>
  <p class="cap" style="margin-top:6px">미국 옵션 예: 2030 GC랩텍 매출 $1억(약 1,400억) × 지분 31% × 순이익률 30% × PER 20배 ÷ 현재가치 할인 → 회사 숫자를 그대로 믿을 때 수백억~1천억대. 가정이 많아 Base에는 넣지 않음.</p>`)}
- ${card('국내 유전체 비교','11/24 Yahoo, 쓰리빌리언은 GVA가 메자닌 약 50억 보유',`<table class="vs"><thead><tr><th></th><th class="n">지씨지놈</th><th class="n">쓰리빌리언</th></tr></thead><tbody>
- <tr><td>시총</td><td class="n">${nf(MC)}억</td><td class="n">약 1,950억</td></tr><tr><td>PBR</td><td class="n">2.3배</td><td class="n">7.7배</td></tr><tr><td>PER</td><td class="n">약 30배(26E)</td><td class="n">131배</td></tr><tr><td>영업이익</td><td class="n">흑자(최근 4분기 ${nf(ttmOp)}억)</td><td class="n">미미</td></tr><tr><td>GVA 보유</td><td class="n">없음</td><td class="n">CB 25억 + 전환우선주 25억(전환가 12,501원)</td></tr></tbody></table>`)}
+ ${card('국내 유전체 비교','시총·PBR·PER는 현재가 기준, 쓰리빌리언은 GVA가 메자닌 약 50억 보유',`<table class="vs"><thead><tr><th></th><th class="n">지씨지놈</th><th class="n">쓰리빌리언</th></tr></thead><tbody>
+ <tr><td>시총</td><td class="n">${L('mc')}</td><td class="n">${L('tbMc')}</td></tr><tr><td>PBR</td><td class="n">${L('pbr1')}</td><td class="n">${L('tbPbr')}</td></tr><tr><td>PER</td><td class="n">${L('per26')}</td><td class="n">${L('tbPer')}</td></tr><tr><td>영업이익</td><td class="n">흑자(최근 4분기 ${nf(ttmOp)}억)</td><td class="n">미미</td></tr><tr><td>GVA 보유</td><td class="n">없음</td><td class="n">CB 25억 + 전환우선주 25억(전환가 12,501원)</td></tr></tbody></table>`)}
  </section>`;
  /* 주가 */
- H+=`<section class="page" id="px"><div class="page-head"><h1>주가</h1><p>상장(2025.6.11) 이후 일봉 · Yahoo</p></div>
+ H+=`<section class="page" id="px"><div class="page-head"><h1>주가</h1><p>상장(2025.6.11) 이후 일봉 · <span data-live="pxAs"></span></p></div>
  <div class="bar"><span class="lbl">기간</span><div class="seg" id="rng"><button data-r="60">3개월</button><button data-r="125">6개월</button><button data-r="0" class="on">상장 이후</button></div></div>
- ${card('지씨지놈 종가','고점 10,810원(상장 다음날) · 저점 4,310원(2026.7.30)',`<div class="ch-box tall"><canvas id="cP"></canvas></div>`)}
- ${card('상대 수익률 (상장일 = 100)','쓰리빌리언과 상관계수 0.39, 펌텍과 0.27. 펌텍이 3% 넘게 빠진 55일 동안 지씨지놈 평균 -1.6%',`<div class="ch-box"><canvas id="cR"></canvas></div>`)}
+ ${card('지씨지놈 종가',L('hilo'),`<div class="ch-box tall"><canvas id="cP"></canvas></div>`)}
+ ${card('상대 수익률 (상장일 = 100)','(상관계수는 11/24 계산) 쓰리빌리언과 상관계수 0.39, 펌텍과 0.27. 펌텍이 3% 넘게 빠진 55일 동안 지씨지놈 평균 -1.6%',`<div class="ch-box"><canvas id="cR"></canvas></div>`)}
  </section>`;
  /* 피칭 */
  H+=`<section class="page" id="pitch"><div class="page-head"><h1>5분 피칭</h1><p>탑다운 → 바텀업 → 꿈의 결말 → GVA · 금액은 시총 기준 · 1분 약 300자</p></div>
+ <div class="note" data-live="script"></div>
  ${card('연결 멘트 (펌텍 → 지씨지놈, 20초)','',`<div class="script"><p>펌텍이 시장이 인정하기 시작한 성장을 합리적인 가격에 사는 아이디어라면, 두 번째는 국내에서 이미 돈을 버는 본업 가격에 미국이라는 꿈을 공짜로 얹는 아이디어입니다. 하나는 K뷰티 소비, 하나는 진단 의료라 상장 이후 상관계수는 0.27이고, 펌텍이 3% 넘게 빠진 날 두 번째 종목은 평균 1.6% 빠졌습니다. 두 번째는 지씨지놈입니다.</p></div>`)}
  ${card('스크립트','',`<div class="script">
  <p><span class="tg">[0:00 결론]</span>지씨지놈, 분할 매수 의견입니다. 지금 시총 1,830억 중 430억이 순현금이고, 국내 본업만 지금 배수로 계산해도 2,070억으로 240억이 남습니다. 미국 췌장암 검사는 0으로 넣었습니다. 대신 미국은 관문을 하나 넘을 때마다 시총이 붙는 구조입니다. 미국 검증 결과와 혁신의료기기 지정만 확인돼도 660~880억, 가던트 본계약까지 가면 1,200억이 더해집니다. 하방은 국내 성장이 꺾일 때 시총 1,300억, 지금보다 530억 아래입니다.</p>
@@ -286,15 +289,82 @@ function build(){
  ['GC랩텍이 자본잠식인데 지분법이 들어오나?','GC랩텍은 9개월 순이익 28억 흑자지만 자본이 -205억입니다. 지씨지놈 장부엔 아직 지분법 손익이 반영되지 않았고 인수가격배분(PPA)도 끝나지 않았습니다. 그래서 로열티·지분법 애드는 GC랩텍 재무가 정상화된다는 전제가 붙고, 연결 편입 때도 이 부채를 함께 떠안는다는 점이 리스크입니다.'],
  ['수급 이슈는?','분기보고서 기준 녹십자 19.60%, 녹십자홀딩스 9.54% 등 계열 29.3%이고 보호예수는 전량 해제됐습니다. 회사는 더 이상 수급 이슈가 없다고 했습니다.'],
  ['펌텍과 같이 들어도 되나?','상장 이후 상관계수 0.27입니다. 펌텍이 3% 넘게 빠진 55일 동안 지씨지놈은 평균 -1.6%였습니다. 하루 거래대금이 40억대라 30억 비중은 일주일이면 담을 수 있습니다.']];
- H+=`<section class="page" id="qa"><div class="page-head"><h1>예상 질의</h1><p>눌러서 답 보기</p></div>${card('','',`<div class="qa">${QA.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`)}</section>`;
- H+=`<section class="page" id="src"><div class="page-head"><h1>출처와 확인할 것</h1></div>${card('출처','',`<ul class="def"><li>지씨지놈 컨콜 메모(2026.11.6, 노션)</li><li>키움증권 「지놈 아저씨 미국 간대요」(2026.11.20, Not Rated)</li><li>삼성증권 「내실을 다지면서 미국 진출 순항 중」(2026.11.2, Not Rated)</li><li>주가: Yahoo Finance(11/24 종가 ${nf(PX)}원). 네이버 표시가와 다를 수 있음</li><li>GVA 쓰리빌리언 보유: DART 전환사채·유상증자 결정(2026.4.23)</li></ul>`)}
+ H+=`<section class="page" id="qa"><div class="page-head"><h1>예상 질의</h1><p>눌러서 답 보기</p></div><div class="note" data-live="script" style="margin-bottom:12px"></div>${card('','',`<div class="qa">${QA.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`)}</section>`;
+ H+=`<section class="page" id="src"><div class="page-head"><h1>출처와 확인할 것</h1></div>${card('출처','',`<ul class="def"><li>지씨지놈 컨콜 메모(2026.11.6, 노션)</li><li>키움증권 「지놈 아저씨 미국 간대요」(2026.11.20, Not Rated)</li><li>삼성증권 「내실을 다지면서 미국 진출 순항 중」(2026.11.2, Not Rated)</li><li>주가: 장중 현재가는 네이버 시세(범스보드 수집, 약 1분 간격), 일봉은 네이버, 미국 피어 종가는 Yahoo(하루 2번)</li><li>GVA 쓰리빌리언 보유: DART 전환사채·유상증자 결정(2026.4.23)</li></ul>`)}
  ${card('면접 전 확인','',`<ul class="def"><li class="muted">확인 완료: 3Q26 순이익 2.6억(분기보고서) · 현금+단기금융상품 418억</li><li>일본 매출이 지씨지놈 몫인지(장부상 대 GC Lymphotec 매출 9M 0.3억)</li><li>GC랩텍 지분법 반영 시점·PPA, 자본잠식(-205억) 해소 방안</li><li>11/24 종가: Yahoo 7,740원 vs 네이버 장중 7,690원</li><li>GC랩텍 로열티율과 연결 편입 결정</li><li>순현금 430억은 회사 설명 기준(삼성: 1H26 현금성 자산 420억)</li></ul>`)}</section>`;
  $('#main').innerHTML=H;
  $('#foot').textContent='리서치 정리 · 투자 권유 아님 · 이미지 출처: 지씨지놈 IR';
- $('#stamp').textContent='기준 2026-11-24';
+ paint();
  ['vR','vM','vC','vU'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();['rU','rS','rR','rM','rE','rP'].forEach(id=>document.getElementById(id).addEventListener('input',rcalc));rcalc();
  document.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#rng button').forEach(x=>x.classList.toggle('on',x===b));drawPx(+b.dataset.r)});
 }
+
+/* ---------- 시세 갱신 ---------- */
+function L(k){return `<span data-live="${k}"></span>`}
+const LIVE='https://kimbob0604-cmyk.github.io/beoms-dashboard/data/quotes.json';
+const PEER0=PEERS.map(p=>({...p}));
+let daily=null, quotes=null, peerAs='11/24 Yahoo', pxAs='11/24까지';
+const md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
+const signed=x=>`<span class="${cls(x)}">${x>0?'+':''}${nf(x)}억</span>`;
+function yearAgo(k){const t=new Date(k.d[k.d.length-1]);t.setFullYear(t.getFullYear()-1);const lim=t.toISOString().slice(0,10);let i=k.d.findIndex(d=>d>lim);return k.c[Math.max(i-1,0)]}
+function apply(){
+ const kr=daily?.kr||{}, us=daily?.us||{};
+ // 국내 종목 현재가: 시세 파일이 일봉만큼 새것이면 현재가, 아니면 마지막 종가
+ const price=code=>{const k=kr[code], last=k?k.d[k.d.length-1]:'', q=quotes?.[code];
+  if(q&&quotes._d>=last) return {px:q[0],chg:q[1],as:md(quotes._d)+' '+quotes._t.slice(11,16)};
+  if(k) return {px:k.c[k.c.length-1],chg:k.c.length>1?(k.c[k.c.length-1]/k.c[k.c.length-2]-1)*100:null,as:md(last)+' 종가'};
+  return null};
+ const gc=price('340450'); if(gc){PX=gc.px;chg=gc.chg;asof=gc.as;MC=PX*SH/1e4}
+ PEERS.forEach((p,i)=>{const b=PEER0[i], code=p.t.replace('.KQ','');
+  let px,y1;
+  if(p.cur==='KRW'){const c=price(code);if(!c)return;px=c.px;if(kr[code])y1=px/yearAgo(kr[code])-1}
+  else{const u=us[p.t];if(!u)return;px=u.px;y1=u.y1}
+  p.px=px;p.mc=b.mc*px/b.px;p.ps=b.ps*px/b.px;if(y1!=null)p.y52=y1});
+ const usd=Object.values(us)[0];
+ peerAs='국내 '+asof+(usd?' · 미국 '+md(usd.d)+' 종가':' · 미국 11/24');
+ // 일봉
+ const g=kr['340450'];
+ if(g){const at=(code,d)=>{const k=kr[code];const i=k?k.d.indexOf(d):-1;return i<0?null:k.c[i]};
+  const d=[...g.d];if(quotes?._d>d[d.length-1]&&quotes['340450'])d.push(quotes._d);
+  const col=code=>d.map(x=>x===quotes?._d&&quotes[code]?quotes[code][0]:at(code,x));
+  P.d=d;P.gc=col('340450');P.tb=col('394800');P.pt=col('251970');pxAs=md(d[d.length-1])+'까지 · 네이버'}
+}
+function paint(){
+ const ev=MC-NETCASH, ttm=Q.slice(-4).reduce((a,b)=>a+b.rev,0);
+ const tb=PEERS.find(p=>p.t==='394800.KQ'), tb0=PEER0.find(p=>p.t==='394800.KQ'), tr=tb.px/tb0.px;
+ const vals=P.gc.map((v,i)=>[v,P.d[i]]).filter(x=>x[0]!=null);
+ const hi=vals.reduce((a,b)=>b[0]>a[0]?b:a), lo=vals.reduce((a,b)=>b[0]<a[0]?b:a);
+ const dot=d=>d.replace(/-0?/g,'.');
+ const px=nf(PX)+'원'+(chg==null?'':` <span class="${cls(chg)}">${chg>0?'+':''}${nf(chg,2)}%</span>`);
+ const V={head:`${asof} ${px}`, mc:nf(MC)+'억', cashPct:`${asof} ${px}<br>순현금 ${NETCASH}억 = 시총의 ${nf(NETCASH/MC*100)}%`,
+  evS:nf(ev/347,1)+'배', ev:nf(ev)+'억', evSub:`시총 ${nf(MC)} − 순현금 ${NETCASH}`, evTtm:nf(ev/ttm,1)+'배',
+  per:nf(PX/258,1)+'배', pbr:nf(PX/3377,2)+'배', pbr1:nf(PX/3377,1)+'배', per26:nf(PX/258,0)+'배(26E)',
+  base:signed(SCN.base-MC), bull:signed(SCN.bull-MC), bear:signed(SCN.bear-MC),
+  tbMc:'약 '+nf(tb.mc/1e8)+'억', tbPbr:nf(7.7*tr,1)+'배', tbPer:nf(131*tr)+'배',
+  hilo:`종가 고점 ${nf(hi[0])}원(${dot(hi[1])}) · 저점 ${nf(lo[0])}원(${dot(lo[1])})`, peerAs, pxAs,
+  over:`지금 시총 ${nf(MC)}억은 Base ${nf(SCN.base)}억을 ${nf(MC-SCN.base)}억 넘었습니다. 의견과 시나리오는 11/24 종가(7,740원) 때 세운 것이라 다시 볼 필요가 있습니다.`,
+  script:`원고의 시총·상승 여력 숫자는 11/24 종가 7,740원(시총 1,830억) 기준입니다. 지금은 ${asof} ${nf(PX)}원, 시총 ${nf(MC)}억.`};
+ document.querySelectorAll('[data-live]').forEach(e=>{const k=e.dataset.live;if(k in V&&e.innerHTML!==V[k])e.innerHTML=V[k]});
+ document.querySelectorAll('[data-live="over"]').forEach(e=>e.hidden=MC<=SCN.base);
+ $('#stamp').innerHTML=`${asof} ${px}`;
+ const fx=1400, el=$('#peerBody');
+ const pr=PEERS.map(p=>({...p,mcK:p.cur==='USD'?p.mc*fx/1e8:p.mc/1e8,revK:p.cur==='USD'?p.rev*fx/1e8:p.rev/1e8}));
+ el.innerHTML=ROWS(pr);
+}
+const ROWS=pr=>`${pr.map(p=>{const biz={GRAL:'다중암 조기검출 Galleri',GH:'대장암 혈액검사 Shield, 암 정밀',NTRA:'NIPT·MRD(재발 모니터링)','394800.KQ':'AI 희귀질환 유전체 해석','228760.KQ':'메틸화 암 조기진단','461030.KQ':'액체생검 다중암(국내)','340450.KQ':'NIPT·다중암·암 정밀'}[p.t];return `<tr${p.t==='340450.KQ'?' style="font-weight:700"':''}><td>${p.n}</td><td class="d">${biz}</td><td class="n">${nf(p.mcK)}</td><td class="n">${nf(p.revK)}</td><td class="n ${cls(p.rg)}">${pc(p.rg*100)}</td><td class="n ${cls(p.opm)}">${pc(p.opm*100)}</td><td class="n">${nf(p.ps,1)}배</td><td class="n ${cls(p.y52)}">${pc(p.y52*100)}</td></tr>`}).join('')}`;
+const tabNow=()=>(location.hash||'#sum').slice(1);
+let seen='';
+function refresh(){
+ apply();
+ const key=JSON.stringify([PX,asof.slice(-3)==='종가',PEERS.map(p=>p.px),P.d.length,P.gc[P.gc.length-1]]);
+ paint();
+ if(key===seen)return; seen=key;
+ calc();rcalc();
+ if(['val','dream','peer','px'].includes(tabNow()))draw(tabNow());
+}
+const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+async function loadQuotes(){const q=await getJSON(LIVE+'?t='+Math.floor(Date.now()/60000));if(q){quotes=q;refresh()}}
+async function loadDaily(){const d=await getJSON('data/daily.json?t='+Math.floor(Date.now()/600000));if(d){daily=d;refresh()}}
 
 function rcalc(){const g=k=>+document.getElementById(k).value;const usd=g('rU'),sh=g('rS')/100,r=g('rR')/100,m=g('rM')/100,e=g('rE')/100,p=g('rP')/100;
  const gross=usd*14,lab=gross*sh,roy=lab*r,eq=lab*m*e,val=(roy+eq)*20/1.75*p,ps=val/SH*1e4;
@@ -336,7 +406,7 @@ function draw(h){
  }
  if(h==='us') mk('cJ',{type:'bar',data:{labels:JP.q,datasets:[{label:'억원',data:JP.v,backgroundColor:JP.q.map(q=>q.includes('E')?c2+'99':c2)}]},options:{...O,plugins:{legend:{display:false}}}});
  if(h==='val') mk('cV',{type:'bar',data:{labels:['Bear','현재가','Base','Bull'],datasets:[{data:[5500,PX,8800,12200],backgroundColor:[css('--down'),c6(),c1,css('--up')]}]},options:{...O,indexAxis:'y',plugins:{legend:{display:false}}}});
- if(h==='px') drawPx(0);
+ if(h==='px') drawPx(+$('#rng button.on').dataset.r);
 }
 function c6(){return css('--c6')}
 function drawPx(n){
@@ -348,6 +418,10 @@ function drawPx(n){
 }
 $('#theme').onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark';nav()};
 build();window.addEventListener('hashchange',nav);nav();
+loadDaily().then(loadQuotes);
+setInterval(()=>{if(!document.hidden)loadQuotes()},60000);
+setInterval(()=>{if(!document.hidden)loadDaily()},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadDaily();loadQuotes()}});
 </script>
 </body>
 </html>

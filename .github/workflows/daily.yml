@@ -1,0 +1,36 @@
+# 하루 2번 일봉·미국 피어 종가를 받아 올린다 (한국 16:10 장 마감 뒤, 07:10 미국 마감 뒤). GitHub 예약은 늦을 수 있다.
+name: daily
+
+on:
+  schedule:
+    - cron: '10 7 * * 1-5'
+    - cron: '10 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 받기
+        id: get
+        run: python3 update.py
+        continue-on-error: true
+      - name: 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/data/daily.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "일봉·피어 종가 갱신"
+          git push -q
+          # GITHUB_TOKEN 으로 푸시하면 Pages 빌드가 저절로 돌지 않아 직접 부른다
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: 일부 실패 알림
+        if: steps.get.outcome == 'failure'
+        run: exit 1
