@@ -34,11 +34,16 @@ TAGS = {
 }
 
 
-def get(url, data=None, ref=None):
+def get(url, data=None, ref=None, tries=2, timeout=20):
     h = {'User-Agent': 'Mozilla/5.0'}
     if ref:
         h['Referer'] = ref
-    return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=20).read()
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=timeout).read()
+        except Exception:
+            if i == tries - 1:
+                raise
 
 
 def clean(s):
@@ -113,7 +118,7 @@ def dart():
     end = datetime.now(KST)
     d = urllib.parse.urlencode({'textCrpNm': NAME, 'startDate': (end - timedelta(days=550)).strftime('%Y%m%d'),
                                 'endDate': end.strftime('%Y%m%d'), 'maxResults': '100', 'currentPage': '1'}).encode()
-    x = get('https://dart.fss.or.kr/dsab007/detailSearch.ax', d, 'https://dart.fss.or.kr/dsab007/main.do').decode()
+    x = get('https://dart.fss.or.kr/dsab007/detailSearch.ax', d, 'https://dart.fss.or.kr/dsab007/main.do', tries=3, timeout=40).decode()
     out = []
     for r in re.findall(r'<tr>(.*?)</tr>', x, re.S):
         m = re.search(r'rcpNo=(\d+)"[^>]*>(.*?)</a>', r, re.S)
@@ -242,7 +247,8 @@ def main():
             ALERT.write_text(json.dumps(prev + fresh, ensure_ascii=False))
             print(f'새 소식 {len(fresh)}건 → alert.json')
         print(f"docs/data/news.json 갱신: 뉴스 {len(new['news'])} · 리포트 {len(new['rep'])} · 공시 {len(new['dart'])}")
-    sys.exit(2 if fail else 0)
+    # DART 는 해외(GitHub) 접속이 자주 느려 혼자 실패하면 경고만 (다음 시간에 다시 받음)
+    sys.exit(2 if [f for f in fail if f != 'DART'] else 0)
 
 
 main()
