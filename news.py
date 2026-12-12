@@ -4,6 +4,8 @@
 - 리포트: 네이버 리서치 기업 리포트 최근 목록에서 종목코드 340450 만 골라 상세(의견·목표가·요약·PDF)까지
 - 공시: DART 공시 검색(회사명)
 받기에 실패한 출처는 직전 값을 그대로 둔다. 쌓인 기록은 지우지 않고 뉴스만 180일·400건으로 자른다.
+재시도는 일시 오류(타임아웃·연결 끊김·429·5xx)에만 2·4초로 늘려 가며 한다. 실패한 출처와 사유는 Actions 어노테이션·실행 요약에 남긴다.
+종료 코드: 0 정상(DART 만 실패 포함) · 1 전부 실패 · 2 일부 실패.
 
   python3 news.py            # 평소 (리포트는 최근 3쪽 = 약 300건만 훑음)
   python3 news.py --pages 30 # 리포트 백필
@@ -12,7 +14,7 @@
 텔레그램: 환경변수 STOCK_TG_TOKEN·STOCK_TG_CHAT(@beomjun_stock_bot). 없으면 보내지 않는다.
 새 소식 = 이번 실행에서 처음 본 것 중 최근 2일 안 날짜(구글이 옛 기사를 다시 띄우는 것 거름). 첫 실행·백필 때는 보내지 않는다.
 """
-import argparse, html, json, os, re, sys, urllib.parse, urllib.request
+import argparse, html, http.client, json, os, re, socket, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -34,16 +36,40 @@ TAGS = {
 }
 
 
-def get(url, data=None, ref=None, tries=2, timeout=20):
+SOURCES = ('네이버 뉴스', '구글 뉴스', '리포트', 'DART')
+BACKOFF = 2   # 재시도 대기(초): 2, 4, 8 ... 로 늘린다
+
+
+def transient(e):
+    """다시 받아 볼 만한 일시 오류인가: 타임아웃·연결 끊김·429·5xx. 그 밖의 4xx 나 형식 오류는 다시 해도 같으니 바로 실패"""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code == 429 or 500 <= e.code < 600
+    if isinstance(e, urllib.error.URLError):
+        e = e.reason
+    if isinstance(e, socket.gaierror):
+        return e.errno == socket.EAI_AGAIN
+    return isinstance(e, (TimeoutError, socket.timeout, ConnectionError, http.client.IncompleteRead))
+
+
+def why(e):
+    """실패 사유 한 줄"""
+    return re.sub(r'\s+', ' ', f'{type(e).__name__}: {e}').strip()[:300]
+
+
+def get(url, data=None, ref=None, tries=3, timeout=20):
     h = {'User-Agent': 'Mozilla/5.0'}
     if ref:
         h['Referer'] = ref
     for i in range(tries):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=timeout).read()
-        except Exception:
-            if i == tries - 1:
+        except Exception as e:
+            if i == tries - 1 or not transient(e):
                 raise
+            wait = BACKOFF * 2 ** i
+            # 주소에는 텔레그램 토큰이 들어갈 수 있어 호스트만 적는다
+            print(f'{urllib.parse.urlsplit(url).netloc} 일시 오류({why(e)}) - {wait}초 뒤 재시도 {i + 1}/{tries - 1}', file=sys.stderr)
+            time.sleep(wait)
 
 
 def clean(s):
@@ -187,6 +213,32 @@ def send(test=False):
     print(f'텔레그램 {len(items)}건 보냄')
 
 
+def report(fail):
+    """실패한 출처와 사유를 Actions 어노테이션·실행 요약에 남긴다. 종료 코드는 건드리지 않는다"""
+    if not fail:
+        return
+    every = len(fail) == len(SOURCES)
+    hard = [n for n in fail if n != 'DART']
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        for name, reason in fail.items():
+            # 혼자 실패해도 실행을 실패로 만들지 않는 DART 만 경고, 나머지는 오류
+            level = 'error' if every or name != 'DART' else 'warning'
+            msg = f'{name}: {reason}'.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print(f'::{level} title=news {name} 실패::{msg}', flush=True)
+    path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if not path:
+        return
+    end = ('전부 실패 → exit 1 (news.json 그대로)' if every else
+           '일부 실패 → exit 2 (실행 실패)' if hard else 'DART 만 실패 → exit 0 (경고)')
+    rows = [f"| {n} | {'실패' if n in fail else '성공'} | {fail.get(n, '').replace('|', chr(92) + '|')} |" for n in SOURCES]
+    try:
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('\n'.join([f'### news 받기: 출처 {len(fail)}/{len(SOURCES)} 실패', '', end, '',
+                                '| 출처 | 결과 | 사유 |', '|---|---|---|', *rows, '']) + '\n')
+    except OSError as e:
+        print(f'실행 요약 쓰기 실패: {e}', file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', type=int, default=3)
@@ -197,15 +249,15 @@ def main():
         return send(a.test)
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     new = {'news': list(old.get('news', [])), 'rep': list(old.get('rep', [])), 'dart': list(old.get('dart', []))}
-    fail = []
+    fail = {}   # 출처 → 실패 사유
 
     got = []
     for name, fn in (('네이버 뉴스', naver_news), ('구글 뉴스', google_news)):
         try:
             got += fn()
         except Exception as e:
-            fail.append(name)
-            print(f'{name} 실패: {e}', file=sys.stderr)
+            fail[name] = why(e)
+            print(f'{name} 실패: {fail[name]}', file=sys.stderr)
     seen = {norm(n['t']) for n in new['news']}
     for n in sorted(got, key=lambda n: (n['s'] == '', n['d'])):   # 요약 있는 네이버 기사를 먼저
         if norm(n['t']) not in seen:
@@ -218,14 +270,14 @@ def main():
         new['rep'] = [r for r in new['rep'] if r['id'] > 0]
         new['rep'] = sorted(new['rep'] + MANUAL + reports(a.pages, {r['id'] for r in new['rep']}), key=lambda r: (r['d'], r['id']), reverse=True)
     except Exception as e:
-        fail.append('리포트')
-        print(f'리포트 실패: {e}', file=sys.stderr)
+        fail['리포트'] = why(e)
+        print(f"리포트 실패: {fail['리포트']}", file=sys.stderr)
     try:
         ids = {x['id'] for x in new['dart']}
         new['dart'] = sorted(new['dart'] + [x for x in dart() if x['id'] not in ids], key=lambda x: x['id'], reverse=True)
     except Exception as e:
-        fail.append('DART')
-        print(f'DART 실패: {e}', file=sys.stderr)
+        fail['DART'] = why(e)
+        print(f"DART 실패: {fail['DART']}", file=sys.stderr)
 
     # 새 소식: 직전 파일에 없던 것 중 최근 2일 (첫 실행·백필이면 보내지 않음)
     since = (datetime.now(KST) - timedelta(days=2)).strftime('%Y-%m-%d')
@@ -237,6 +289,7 @@ def main():
     for kind in ('news', 'rep', 'dart'):
         for x in new[kind]:
             x['tag'] = tags(x['t'], x.get('s', ''), ' '.join(x.get('h', [])))
+    report(fail)
     if fail and len(fail) == 4:
         sys.exit(1)
     if new != {k: old.get(k) for k in ('news', 'rep', 'dart')}:
@@ -251,4 +304,5 @@ def main():
     sys.exit(2 if [f for f in fail if f != 'DART'] else 0)
 
 
-main()
+if __name__ == '__main__':
+    main()

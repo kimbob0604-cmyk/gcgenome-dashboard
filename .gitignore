@@ -1,3 +1,4 @@
 .DS_Store
 alert.json
 src/backup/
+__pycache__/
