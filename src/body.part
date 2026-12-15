@@ -330,7 +330,8 @@ function apply(){
  const kr=daily?.kr||{}, us=daily?.us||{};
  // 국내 종목 현재가: 시세 파일이 일봉만큼 새것이면 현재가, 아니면 마지막 종가
  const price=code=>{const k=kr[code], last=k?k.d[k.d.length-1]:'', q=quotes?.[code];
-  if(q&&quotes._d>=last) return {px:q[0],chg:q[1],as:md(quotes._d)+' '+quotes._t.slice(11,16)};
+  // 장 마감 뒤 시세 파일은 _t 가 비어 있음: 그때는 종가로 표시
+  if(q&&quotes._d>=last) return {px:q[0],chg:q[1],as:md(quotes._d)+(quotes._t?' '+quotes._t.slice(11,16):' 종가')};
   if(k) return {px:k.c[k.c.length-1],chg:k.c.length>1?(k.c[k.c.length-1]/k.c[k.c.length-2]-1)*100:null,as:md(last)+' 종가'};
   return null};
  const gc=price('340450'); if(gc){PX=gc.px;chg=gc.chg;asof=gc.as;MC=PX*SH/1e4}
