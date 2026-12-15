@@ -387,6 +387,7 @@ function refresh(){
 }
 let NEWS=null, newsTag='전체';
 const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const url=u=>/^https?:\/\//i.test(u||'')?esc(u):'#';
 const mdd=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
 const isNew=d=>Date.now()-new Date(d.slice(0,10)+'T00:00:00+09:00')<3*864e5;
 const allItems=()=>NEWS?[...NEWS.rep.map(x=>({...x,k:'리포트'})),...NEWS.news.map(x=>({...x,k:'뉴스'})),...NEWS.dart.map(x=>({...x,k:'공시'}))].sort((a,b)=>b.d.localeCompare(a.d)):[];
@@ -397,11 +398,11 @@ function paintMom(){
  $('#momKpi').innerHTML=up.slice(0,4).map(e=>kpi(`${e.w} · ${e.lv}`,`D-${dday(e)}`,esc(e.e),'mom')).join('');
  $('#momBody').innerHTML=MOM.map(e=>{const d=dday(e),n=momNews(e);
   return `<tr class="${d<0?'past':''}"><td class="w">${e.w}<span class="dd">${d<0?'지연?':'D-'+d}</span><span class="pill ${LV[e.lv]} lv">${e.lv}</span></td><td><b>${e.e}</b></td><td>${e.why}<br><span class="muted">${e.chk}</span></td><td class="up">${e.ok}</td><td class="down">${e.ng}</td>
-  <td class="rn">${n.length?`<span class="muted">60일 ${n.length}건</span><br>${n.slice(0,2).map(x=>`${mdd(x.d)} <a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t.slice(0,34))}${x.t.length>34?'…':''}</a>`).join('<br>')}`:'<span class="muted">없음</span>'}</td></tr>`}).join('');
+  <td class="rn">${n.length?`<span class="muted">60일 ${n.length}건</span><br>${n.slice(0,2).map(x=>`${mdd(x.d)} <a href="${url(x.u)}" target="_blank" rel="noopener">${esc(x.t.slice(0,34))}${x.t.length>34?'…':''}</a>`).join('<br>')}`:'<span class="muted">없음</span>'}</td></tr>`}).join('');
  $('#sumTl').innerHTML=up.filter(e=>e.lv!=='참고').slice(0,6).map(e=>`<div class="st"><div class="w">${e.w} · D-${dday(e)}</div><div class="e">${e.e}</div><div class="x">${e.ok.split(' → ')[0]}</div><span class="pill ${LV[e.lv]}">${e.lv}</span></div>`).join('');
 }
 const li=x=>`<li><div class="m">${isNew(x.d)?'<span class="new">NEW</span>':''}${x.d.slice(0,10).replace(/-/g,'.')}${x.d.length>10?' '+x.d.slice(11):''} · ${esc(x.k==='리포트'?x.b:x.k==='공시'?'DART · '+x.by:x.src)}${(x.tag||[]).map(t=>` <span class="chip">${t}</span>`).join('')}</div>
- ${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<b>${esc(x.t)}</b>`}${x.k==='리포트'?` <span class="muted">${x.op&&x.op!=='없음'?esc(x.op):'NR'}${x.goal?' · 목표가 '+nf(x.goal)+'원':''}</span>${x.pdf?` · <a href="${esc(x.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}`:''}
+ ${x.u?`<a href="${url(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<b>${esc(x.t)}</b>`}${x.k==='리포트'?` <span class="muted">${x.op&&x.op!=='없음'?esc(x.op):'NR'}${x.goal?' · 목표가 '+nf(x.goal)+'원':''}</span>${x.pdf?` · <a href="${url(x.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}`:''}
  ${(x.h||[]).length?`<div class="sn">${x.h.map(esc).join(' / ')}</div>`:x.s?`<div class="sn">${esc(x.s.slice(0,140))}${x.s.length>140?'…':''}</div>`:''}</li>`;
 function paintNews(){
  if(!NEWS)return;
