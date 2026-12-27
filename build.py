@@ -1,5 +1,6 @@
 """src/ + data/ → docs/index.html 빌드"""
 from pathlib import Path
+raise SystemExit('화면은 ~/취업/stock_research 로 옮겼다. 여기서 빌드하면 옛 주소 연결이 지워진다.')   # 2026-12-27
 R = Path(__file__).parent
 css = (R/'src/css.part').read_text(encoding='utf-8')
 body = (R/'src/body.part').read_text(encoding='utf-8')

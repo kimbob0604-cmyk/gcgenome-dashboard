@@ -1,5 +1,7 @@
 # 지씨지놈 대시보드
 
+> 2026-12-27 화면을 https://kimbob0604-cmyk.github.io/stock-research/gcgenome/ 로 옮겼다. 이 주소는 새 주소로 넘어간다. `docs/data/` 의 뉴스와 일봉은 여기서 계속 모으고 새 화면이 읽으므로 이 저장소를 지우거나 비공개로 바꾸지 않는다.
+
 지씨지놈(340450) 실적·성장 지표·기술·글로벌 비교·미국 허가·시총 애드 정리. 투자 권유 아님. 이미지 출처: 지씨지놈 IR.
 
 - 배포: https://kimbob0604-cmyk.github.io/gcgenome-dashboard/
